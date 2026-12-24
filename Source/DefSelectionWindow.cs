@@ -46,7 +46,7 @@ namespace Lilly.BillPresets
         // 0 = all, 1 = selected, 2 = unselected
         private int selectionFilter;
 
-        public override Vector2 InitialSize => new Vector2(850f, 700f);
+        public override Vector2 InitialSize => recipes ? new Vector2(1220f, 700f) : new Vector2(850f, 700f);
 
         public DefSelectionWindow(BillPreset preset, bool recipes, BillPresetsMod mod)
         {
@@ -204,8 +204,26 @@ namespace Lilly.BillPresets
                 recipes ? "LillyBillPresets_RecipeSelector".Translate() : "LillyBillPresets_WorkbenchSelector".Translate());
             Text.Font = GameFont.Small;
 
-            float sidebarWidth = Mathf.Clamp(inRect.width * 0.27f, 190f, 235f);
-            float contentX = sidebarWidth + 12f;
+            float contentX;
+            if (recipes)
+            {
+                const float modColumnWidth = 220f;
+                const float categoryColumnWidth = 250f;
+                const float columnGap = 12f;
+                float columnHeight = inRect.height - 82f;
+
+                DrawModColumn(new Rect(0f, 38f, modColumnWidth, columnHeight));
+                DrawCategoryColumn(new Rect(modColumnWidth + columnGap, 38f,
+                    categoryColumnWidth, columnHeight));
+
+                contentX = modColumnWidth + columnGap + categoryColumnWidth + columnGap;
+            }
+            else
+            {
+                float modColumnWidth = Mathf.Clamp(inRect.width * 0.27f, 190f, 235f);
+                DrawModColumn(new Rect(0f, 38f, modColumnWidth, inRect.height - 82f));
+                contentX = modColumnWidth + 12f;
+            }
             float contentWidth = inRect.width - contentX;
 
             Widgets.Label(new Rect(contentX, 38f, 58f, 28f), "LillyBillPresets_Search".Translate());
@@ -327,7 +345,7 @@ namespace Lilly.BillPresets
             }
         }
 
-        private void DrawSidebar(Rect rect)
+        private void DrawModColumn(Rect rect)
         {
             Widgets.DrawMenuSection(rect);
 
@@ -336,13 +354,8 @@ namespace Lilly.BillPresets
             Widgets.Label(new Rect(innerX, rect.y + 2f, innerWidth, 22f),
                 "LillyBillPresets_Mods".Translate());
 
-            float modeListHeight = recipes
-                ? Mathf.Clamp(rect.height * 0.36f, 140f, 190f)
-                : Math.Max(55f, rect.height - 30f);
-            if (recipes)
-                modeListHeight = Mathf.Min(modeListHeight, Math.Max(55f, rect.height - 105f));
-
-            Rect modeOutRect = new Rect(innerX, rect.y + 24f, innerWidth, modeListHeight);
+            Rect modeOutRect = new Rect(innerX, rect.y + 24f,
+                innerWidth, Math.Max(24f, rect.height - 29f));
             float totalDefs = groups.Sum(group => group.defs.Count);
             float totalSelected = groups.Sum(group =>
                 group.defs.Count(def => selected.Contains(DefIdentity.GetKey(def))));
@@ -364,19 +377,19 @@ namespace Lilly.BillPresets
                 modeY += 26f;
             }
             Widgets.EndScrollView();
+        }
 
-            if (!recipes)
-                return;
+        private void DrawCategoryColumn(Rect rect)
+        {
+            Widgets.DrawMenuSection(rect);
 
-            float categoryHeaderY = modeOutRect.yMax + 4f;
-            Widgets.Label(new Rect(innerX, categoryHeaderY, innerWidth, 22f),
+            float innerX = rect.x + 5f;
+            float innerWidth = rect.width - 10f;
+            Widgets.Label(new Rect(innerX, rect.y + 2f, innerWidth, 22f),
                 "LillyBillPresets_Categories".Translate());
-            Rect categoryOutRect = new Rect(innerX, categoryHeaderY + 22f,
-                innerWidth, rect.yMax - (categoryHeaderY + 22f) - 5f);
 
-            if (categoryOutRect.height <= 24f)
-                return;
-
+            Rect categoryOutRect = new Rect(innerX, rect.y + 24f,
+                innerWidth, Math.Max(24f, rect.height - 29f));
             float categoryContentHeight = 26f * (categories.Count + 1);
             Rect categoryViewRect = new Rect(0f, 0f, categoryOutRect.width - 16f,
                 Math.Max(categoryOutRect.height, categoryContentHeight));
