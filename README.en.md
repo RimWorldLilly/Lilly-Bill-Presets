@@ -1,44 +1,55 @@
 # Lilly-Bill-Presets
 
-A preset manager for default production Bill settings in RimWorld 1.7.
+A production Bill defaults preset mod for RimWorld 1.7.
 
-## Purpose
+## Features
 
-Adding a new production Bill at a workbench normally requires the player to configure its repeat mode and target amount. This mod aims to let players define presets in advance and automatically apply the matching preset when a new Bill is created.
+When a new production Bill is added through the standard workbench UI, the matching preset automatically supplies its repeat mode and amount.
 
-## Planned features
+- Create, duplicate, rename, delete, enable, and disable presets
+- Configure each preset to do a fixed number of times, until a target count, or forever
+- Set the repeat count or target count
+- Apply to all workbenches or selected workbenches
+- Assign recipe-specific targets
+- Order presets to determine priority within the same matching category
+- Browse workbenches and recipes grouped by mod, search, multi-select, and select/clear each group
+- Save and restore settings
 
-- Create and manage multiple production-setting presets.
-- Configure a repeat mode for each preset:
-  - Do a specific number of times.
-  - Do until you have a target amount.
-  - Do forever.
-- Configure the default target amount.
-- Assign workbenches and recipes to each preset.
-- Search and multi-select loaded workbenches and recipes.
-- Group entries by mod, with per-mod select and deselect actions.
-- Duplicate, rename, delete, enable, disable, and reorder presets.
+## Matching priority
 
-## Preset priority
+1. Recipe-targeted presets are checked first in preset-list order and apply regardless of workbench.
+2. If no applicable recipe preset matches, workbench-targeted presets are checked in list order.
+3. A workbench preset matches all workbenches or its selected workbench Defs.
+4. If a recipe cannot use target-count mode, that preset is skipped and the next candidate is checked.
+5. If no preset matches, the vanilla default behavior is preserved.
 
-1. Recipe-specific presets take priority over workbench-targeted presets.
-2. A recipe-specific preset applies to its selected recipe regardless of the workbench.
-3. If no recipe-specific preset matches, workbench-targeted presets are checked.
-4. If multiple presets match within the same priority type, the preset higher in the preset list wins.
-5. If no preset matches, the game's default behavior is preserved.
+The first preset in the list wins within the same matching category. Newly created presets are inserted at the top.
 
-The detailed matching rule when both workbenches and recipes are assigned to one preset, and the exact in-game evaluation point, remain subject to technical investigation. The confirmed priority is that recipe-specific presets outrank workbench-targeted presets.
+## Default preset
 
-## Scope and existing Bills
+A first-run preset is created with:
+- Name: Default Production
+- Mode: Do until you have
+- Target count: 10
+- Target: All workbenches
 
-- Defaults are applied only when a new production Bill is added.
+You can edit this preset or create additional overrides.
+
+## Scope
+
+- Applies when a new Bill is created through the standard production UI and added to a workbench.
 - Existing Bills are not modified.
-- Changing a preset does not retroactively modify existing Bills.
-- The design aims to support vanilla and modded workbenches and recipes.
-- If a target Def cannot be resolved or no preset matches, the game default is preserved.
+- Bills duplicated through copy/paste retain their original settings.
+- Vanilla and modded workbench and recipe Defs can be selected.
+- Missing targets or unmatched Bills fall back to vanilla behavior.
 
-## Development status
+## Installation and dependency
 
-This repository is currently in the planning and documentation stage. The Harmony patch target, Bill creation path, RimWorld 1.7 API signatures, and persistence design have not yet been investigated and verified. No in-game implementation or testing is claimed as complete.
+- RimWorld 1.7
+- Harmony (Steam Workshop: [2009463077](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077))
 
-See [plan.md](plan.md) for requirements, open technical questions, and the test plan.
+## Development and validation status
+
+The feature code and project scaffolding have been added. A GitHub Actions Release build and in-game behavior verification are still required. Build success and in-game testing are tracked separately based on actual workflow and test results.
+
+See [AI_WORK_GUIDE.md](AI_WORK_GUIDE.md) and [plan.md](plan.md) for implementation details and outstanding validation.

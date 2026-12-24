@@ -2,88 +2,116 @@
 
 > 작업 시작 전 [메인 README](README.md) 전체와 [RimWorldModBase 공통 개발 지침](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)을 읽는다. 이어서 현재 작업에 해당하는 공통 SKILL.md를 실제로 연다.
 
-이 문서는 이 프로젝트에만 해당하는 정보와 사용자가 확정한 설계를 관리한다. 공통 개발 절차는 RimWorldModBase와 해당 작업 스킬을 단일 기준으로 사용한다.
+이 문서는 프로젝트별 실제 구현과 사용자 확정 설계를 기록한다. 공통 개발 절차는 RimWorldModBase와 해당 작업 스킬을 단일 기준으로 사용한다.
 
 ## 1. 프로젝트 개요
 
 - 모드 이름: Lilly-Bill-Presets
 - PackageId: lilly.billpresets
+- AssemblyName: LillyBillPresets
+- RootNamespace: Lilly.BillPresets
+- Harmony ID: Lilly.BillPresets
 - GitHub: https://github.com/RimWorldLilly/Lilly-Bill-Presets
 - 기본 브랜치: main
 - 대상 게임: RimWorld 1.7
-- 빌드 환경: .NET SDK 10 (프로젝트 구성 시 확인)
-- 의존성: 미확정. Harmony 사용 여부와 필요 버전은 패치 조사 후 결정.
-- 현재 상태: 기획 및 문서 단계. 게임 기능 미구현.
+- 빌드 환경: .NET SDK 10
+- 의존성: Harmony 3.0 (Steam Workshop 2009463077)
+- 현재 상태: 기능 코드 및 빌드 구성 추가. CI 빌드와 게임 내 검증 필요.
 
-## 2. 목적과 사용자 확정 설계
+## 2. 실제 프로젝트 구조
 
-새로운 제작 명령(Bill)을 작업대에 추가할 때 프리셋에 저장된 제작 반복 방식과 수량을 기본값으로 적용한다.
-
-확정된 설계:
-- 사용자는 여러 프리셋을 생성하고 각 프리셋의 제작 반복 방식 및 목표값을 설정한다.
-- 각 프리셋은 작업대, 레시피 또는 두 종류의 대상을 지정할 수 있도록 설계한다.
-- 레시피 지정 프리셋이 작업대 지정 프리셋보다 우선한다.
-- 레시피 지정 프리셋은 해당 레시피가 일치하면 작업대와 관계없이 적용한다.
-- 레시피 지정 프리셋이 일치하지 않을 때 작업대 지정 프리셋을 확인한다.
-- 같은 우선순위 유형에서 여러 프리셋이 일치하면 프리셋 목록의 위쪽 항목이 우선한다.
-- 어떤 프리셋에도 일치하지 않으면 바닐라 기본 동작을 유지한다.
-- 새로 추가되는 제작 명령에만 적용한다. 기존 제작 명령은 수정하지 않는다.
-- 바닐라 및 모드 추가 작업대·레시피를 대상으로 선택할 수 있어야 한다.
-- 모드별 그룹화, 검색, 다중 선택 및 모드별 전체 선택/해제를 제공한다.
-- 프리셋 복제, 이름 변경, 삭제, 활성화/비활성화 및 순서 변경을 제공할 계획이다.
-
-아직 확정되지 않은 사항:
-- 한 프리셋에 작업대와 레시피가 모두 지정된 경우의 정확한 결합 규칙.
-- 같은 레시피가 여러 작업대에서 사용되는 경우 UI 표시 및 선택 식별 방식.
-- Bill 생성 시점과 초기 기본값을 적용할 수 있는 정확한 RimWorld 1.7 메서드 및 패치 방식.
-- 제작 반복 방식별 실제 API 필드와 값의 의미.
-- 설정을 ModSettings에 저장하는 세부 데이터 구조 및 구버전 데이터 복구 정책.
-
-위 항목은 기술 조사와 필요한 사용자 결정을 거쳐 plan.md에 갱신한다. 임의로 확정하지 않는다.
-
-## 3. 저장소 구조
-
-현재 확인된 파일:
 | 경로 | 역할 |
 |---|---|
-| README.md | 언어 선택 및 프로젝트 진입 |
-| README.ko.md | 한국어 상세 안내 |
-| README.en.md | 영어 상세 안내 |
-| AI_WORK_GUIDE.md | 프로젝트별 AI 작업 맥락 |
-| plan.md | 요구사항·설계·구현·테스트 진행 추적 |
-| CHANGELOG.txt | 커밋별 변경 기록 |
-| About/About.xml | 모드 메타데이터 |
+| Source/LillyBillPresets.csproj | .NET 10 C# 프로젝트 및 RimWorld/Harmony 참조 |
+| Source/BillPreset.cs | 프리셋 데이터와 Scribe 직렬화 |
+| Source/BillPresetsSettings.cs | 프리셋 목록 저장, 우선순위 판정 및 Bill 기본값 적용 |
+| Source/BillPresetsMod.cs | Mod Options 프리셋 편집 UI |
+| Source/DefSelectionWindow.cs | 모드별 작업대·레시피 선택, 검색 및 일괄 선택 |
+| Source/Patches.cs | 새 Bill 생성 추적 및 BillStack.AddBill 시 기본값 적용 |
+| Source/Startup.cs | Harmony 패치 등록 |
+| Source/MyLog.cs | RimWorldModBase 공통 로깅 예제 |
+| Source/Properties/AssemblyInfo.cs | 어셈블리 메타데이터 |
+| Build.bat | 로컬 Release 빌드 |
+| .github/workflows/build.yml | Windows/.NET 10 CI 빌드 및 DLL 반영 |
+| About/About.xml | 모드 메타데이터 및 Harmony 의존성 |
+| Languages/Korean/Keyed/ | 한국어 UI 문자열 |
+| Languages/English/Keyed/ | 영어 UI 문자열 |
+| Textures/Lilly_64.png | Mod Options 아이콘 |
 
-현재 C# 프로젝트, Source/, Build.bat, Assemblies/, 번역 파일 및 GitHub Actions 빌드 워크플로는 아직 생성되지 않았다. 실제로 생성되면 이 표와 프로젝트 구조 설명을 갱신한다.
+## 3. 사용자 확정 설계
 
-## 4. 구현 시 유지할 핵심 원칙
+- 프리셋별로 제작 반복 방식과 수량을 설정한다.
+- 프리셋마다 작업대 및 레시피를 선택할 수 있다.
+- 레시피 지정 프리셋이 작업대 지정 프리셋보다 우선한다.
+- 같은 유형에서 여러 프리셋이 일치하면 목록 위쪽 항목이 우선한다.
+- 새로 추가되는 제작 명령에만 기본값을 적용한다.
+- 기존 제작 명령과 복사/붙여넣기한 Bill은 변경하지 않는다.
+- 바닐라 및 모드 추가 Def를 선택할 수 있어야 한다.
+- 작업대·레시피 목록은 모드별 그룹, 검색, 다중 선택, 그룹별 전체 선택/해제를 지원한다.
 
-- RimWorld 1.7만 대상으로 한다.
-- Bill을 새로 추가하는 흐름만 수정하고 기존 Bill을 소급 변경하지 않는다.
-- 프리셋 일치 여부를 판정할 때 레시피 지정 프리셋을 작업대 지정 프리셋보다 우선한다.
-- 우선순위 동률은 프리셋 목록 순서로 결정한다.
-- 미일치·누락 Def·잘못된 설정은 안전하게 기본 게임 동작으로 폴백한다.
-- 게임이 소유한 Def 및 기존 Bill 객체를 불필요하게 변경하지 않는다.
-- 다른 모드의 레시피와 작업대에 대한 호환성을 고려하되, 실제 검증 전에는 지원 완료라고 문서화하지 않는다.
-- 기존 세이브의 Bill을 임의로 변경하거나 제거하지 않는다.
+## 4. 실제 적용 흐름
 
-## 5. 핵심 조사 및 구현 예정 영역
+RimWorldLib의 RimWorld 1.7 소스에서 다음 호출 경로를 확인했다.
 
-구현 전 RimWorld 1.7의 실제 참조 DLL과 원본 소스를 확인한다.
+1. `RecipeDef.MakeNewBill(Precept_ThingStyle)` 확장 메서드인 `BillUtility.MakeNewBill`이 새 Bill을 만든다.
+2. 표준 작업대 UI는 새 Bill을 `BillStack.AddBill`로 등록한다.
+3. 복사/붙여넣기는 `BillUtility.Clipboard.Clone()` 결과를 직접 AddBill에 전달하므로 MakeNewBill 생성 경로를 통과하지 않는다.
 
-- 새 생산 Bill을 생성·추가하는 UI 및 메서드 호출 경로
-- Bill_Production의 반복 방식 및 목표 수량 데이터
-- 작업대의 recipeUsers와 실제 레시피 선택 관계
-- 모드 추가 Def를 포함한 작업대·레시피 목록 수집
-- 모드 출처 표시 및 Def 식별
-- ModSettings 저장·로드와 데이터 정합성
-- Harmony 패치가 필요한 경우 실제 타입·메서드 시그니처와 다른 모드 패치 호환성
+따라서:
+- `BillUtility.MakeNewBill` Postfix에서 새 Bill 객체를 ConditionalWeakTable로 표시한다.
+- `BillStack.AddBill` Prefix에서 표시된 Bill만 한 번 소비해 프리셋을 적용한다.
+- 클립보드 복제 Bill과 기존 Bill에는 표시가 없으므로 설정을 덮어쓰지 않는다.
+- 실제 게임의 참조 DLL과 CI 컴파일 결과로 API 호환성을 추가 검증해야 한다.
 
-검증하지 않은 타입·메서드·필드를 사실처럼 기록하거나 코드에 사용하지 않는다.
+참고 소스:
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/BillUtility.cs
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/BillStack.cs
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/Bill_Production.cs
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/ITab_Bills.cs
 
-## 6. 문서와 진행 상태
+## 5. 프리셋 판정 규칙
 
-- 상세 요구사항, 기술 조사, 작업 단계, 미해결 질문 및 테스트 ID는 [plan.md](plan.md)를 기준으로 한다.
-- 기능·구조·호환성·사용자 확정 설계가 변경되면 이 문서도 같은 작업에서 갱신한다.
-- 구현되지 않은 기능을 README에서 제공 중인 기능처럼 표현하지 않는다.
-- 커밋 전 About 버전과 CHANGELOG를 공통 릴리스 규칙에 맞춰 갱신한다.
+1. 활성 프리셋을 목록 순서대로 순회해 현재 RecipeDef가 포함된 레시피 지정 프리셋을 먼저 확인한다.
+2. 레시피 프리셋의 설정이 현재 레시피에서 유효하면 적용하고 종료한다.
+3. 레시피 프리셋이 일치하지 않거나 TargetCount를 지원하지 않으면 작업대 프리셋을 확인한다.
+4. 작업대 프리셋은 모든 제작대 옵션 또는 현재 ThingDef가 선택된 Def일 때 일치한다.
+5. 같은 유형에서는 목록 상단 프리셋이 우선한다.
+6. 적용 후보가 없으면 기본 Bill 값을 유지한다.
+
+기본 프리셋은 TargetCount 10, 모든 제작대 적용으로 시작한다. 새 프리셋은 목록 맨 위에 추가되므로 기본 프리셋을 손쉽게 덮어쓸 수 있다.
+
+## 6. 구현 시 주의사항
+
+- `Bill_Production` 파생 타입만 반복 설정을 적용한다.
+- TargetCount는 `bill.recipe.WorkerCounter.CanCountProducts(bill)`가 true인 경우에만 적용한다.
+- RepeatCount는 1 이상, TargetCount는 1 이상으로 제한한다.
+- Def 식별은 DefDatabase에서 유일한 defName을 사용한다. 표시에는 모드 이름과 defName을 함께 제공한다.
+- 작업대 목록은 `ThingDef.AllRecipes`가 비어 있지 않은 Def를 대상으로 만든다.
+- 레시피 목록은 로드된 `RecipeDef` 전체를 대상으로 한다.
+- Bill 생성 추적은 ConditionalWeakTable을 사용해 취소/누락 상황에서 강한 참조 누수를 방지한다.
+- 게임 내 테스트 전에는 다른 모드의 커스텀 Bill 등록 흐름이 MakeNewBill을 통과하는지 보증하지 않는다.
+- 새 Bill 생성 API와 BillStack.AddBill은 RimWorldLib 소스에서 확인했으나 실제 설치 DLL과 CI 빌드로 검증해야 한다.
+
+## 7. 빌드
+
+- 프로젝트: `Source/LillyBillPresets.csproj`
+- 출력: `Assemblies/LillyBillPresets.dll`
+- 로컬 빌드: 저장소 루트에서 `Build.bat`
+- 참조 DLL: RimWorld 1.7 게임 루트의 Assembly-CSharp.dll, UnityStubs.dll 및 Harmony 3.0
+- CI: RimWorldModBase의 dll/ 참조 DLL을 체크아웃해 Windows .NET SDK 10으로 Release 빌드한다.
+- 참조 DLL, bin, obj, PDB 및 로그는 커밋하지 않는다. 생성된 모드 DLL만 Assemblies에 반영한다.
+
+## 8. 알려진 검증 항목
+
+- [ ] GitHub Actions Release 빌드 성공
+- [ ] Mod Options에서 아이콘 및 프리셋 편집 UI 확인
+- [ ] 모든 제작대 기본 프리셋 확인
+- [ ] 선택 작업대 프리셋 확인
+- [ ] 레시피 프리셋이 작업대 프리셋보다 우선하는지 확인
+- [ ] 같은 유형의 프리셋 목록 순서 확인
+- [ ] TargetCount 불가 레시피의 폴백 확인
+- [ ] 복사/붙여넣기 Bill이 원래 설정을 유지하는지 확인
+- [ ] 기존 Bill이 프리셋 변경의 영향을 받지 않는지 확인
+- [ ] 저장/로드 및 다른 모드 Def 선택 확인
+- [ ] 작은 창, 긴 목록, 검색 및 그룹 일괄 선택 UI 확인
+

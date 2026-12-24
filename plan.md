@@ -7,7 +7,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 계획 상태 | [?] 기술 조사 및 세부 설계 진행 전 |
+| 계획 상태 | [~] 기능 구현 완료, 빌드 및 게임 검증 진행 |
 | 최종 갱신일 | 2026-12-24 |
 | 모드 이름 | Lilly-Bill-Presets |
 | GitHub 저장소 | https://github.com/RimWorldLilly/Lilly-Bill-Presets |
@@ -15,7 +15,7 @@
 | 기본 브랜치 | main |
 | 대상 게임 | RimWorld 1.7 |
 | 빌드 환경 | .NET SDK 10 |
-| 현재 단계 | 요구사항 확정 및 기술 조사 준비 |
+| 현재 단계 | CI 빌드 및 게임 내 기능 검증 |
 
 상태: [ ] 미착수 / [~] 진행 중 / [?] 조사·결정 필요 / [x] 구현 및 필수 검증 완료 / [!] 차단
 
@@ -200,11 +200,11 @@
 | 1 | 요구사항 및 우선순위 규칙 확정 | 없음 | 확정 요구사항 | [~] |
 | 2 | Bill 생성·추가 경로와 1.7 API 조사 | 1 | API·패치 근거 | [ ] |
 | 3 | 프리셋 데이터 및 저장 구조 설계 | 2 | 데이터 설계 | [ ] |
-| 4 | C# 프로젝트·빌드·CI 기반 구성 | 1, 2 | 빌드 가능한 모드 | [ ] |
-| 5 | 프리셋 관리 및 대상 선택 UI 구현 | 3, 4 | Mod Options UI | [ ] |
-| 6 | 새 Bill 기본값 적용 구현 | 2, 3, 4 | 핵심 기능 | [ ] |
-| 7 | 호환성·예외·성능 검증 | 5, 6 | 테스트 결과 | [ ] |
-| 8 | 문서·About·릴리스 정리 | 7 | 배포 준비 | [ ] |
+| 4 | C# 프로젝트·빌드·CI 기반 구성 | 1, 2 | 빌드 가능한 모드 | [~] |
+| 5 | 프리셋 관리 및 대상 선택 UI 구현 | 3, 4 | Mod Options UI | [~] |
+| 6 | 새 Bill 기본값 적용 구현 | 2, 3, 4 | 핵심 기능 | [~] |
+| 7 | 호환성·예외·성능 검증 | 5, 6 | 테스트 결과 | [~] |
+| 8 | 문서·About·릴리스 정리 | 7 | 배포 준비 | [~] |
 
 ## 8. 테스트 계획
 
@@ -262,3 +262,51 @@
 - 기능 테스트: 미실행
 
 **다음 작업:** RimWorld 1.7에서 새 Bill 생성 및 작업대 등록 흐름을 조사하고, 실제 메서드와 데이터 멤버를 확인한다.
+
+
+## 12. 구현 반영 기록 (2026-12-24)
+
+### 구현된 파일
+
+- `Source/LillyBillPresets.csproj`: .NET 10, RimWorld 1.7 및 Harmony 참조
+- `Source/BillPreset.cs`: 프리셋 데이터와 저장
+- `Source/BillPresetsSettings.cs`: 레시피 우선 판정 및 Bill 반복 설정 적용
+- `Source/BillPresetsMod.cs`: 프리셋 관리 Mod Options
+- `Source/DefSelectionWindow.cs`: 모드별 작업대·레시피 검색과 선택
+- `Source/Patches.cs`: MakeNewBill 및 BillStack.AddBill Harmony 패치
+- `Source/Startup.cs`: Harmony 초기화
+- `Source/MyLog.cs`: 공통 로깅
+- `Languages/...`: 한국어·영어 문자열
+- `Textures/Lilly_64.png`: Mod Options 아이콘
+- `Build.bat`, `.github/workflows/build.yml`: 빌드 구성
+
+### 실제 조사 결과
+
+RimWorldLib의 RimWorld 1.7 소스에서 다음을 확인했다.
+
+- `BillUtility.MakeNewBill(RecipeDef, Precept_ThingStyle)`는 새 Bill을 생성한다.
+- `BillStack.AddBill(Bill)`은 Bill을 스택에 등록한다.
+- `Bill_Production`의 반복 필드는 `repeatMode`, `repeatCount`, `targetCount`, `unpauseWhenYouHave`이다.
+- `BillRepeatModeDefOf`는 RepeatCount, TargetCount, Forever를 제공한다.
+- `Bill_Production.Clone()`은 기존 반복 설정을 복제한다.
+- 표준 작업대 UI의 복사/붙여넣기는 Clipboard.Clone() 후 AddBill을 호출한다.
+
+근거:
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/BillUtility.cs
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/BillStack.cs
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/Bill_Production.cs
+- https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/ITab_Bills.cs
+
+### 검증 상태
+
+- [x] 코드 및 UI 파일 작성
+- [x] RimWorldLib 소스에서 핵심 API 이름과 호출 경로 확인
+- [ ] GitHub Actions .NET 10 Release 빌드
+- [ ] 게임 내 모드 로드
+- [ ] 기본 프리셋 및 모든 작업대 적용
+- [ ] 개별 작업대 및 레시피 우선순위
+- [ ] 기존 Bill 및 클립보드 복제 Bill 보존
+- [ ] 설정 저장/로드
+- [ ] 모드 대량 목록 UI 및 작은 해상도
+
+코드 작성 및 RimWorldLib 소스 확인은 실제 RimWorld 1.7 참조 DLL에 대한 컴파일 성공 또는 게임 실행 테스트를 의미하지 않는다.

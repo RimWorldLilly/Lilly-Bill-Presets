@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <LillyBillPresets_SettingsCategory>Lilly Bill Presets</LillyBillPresets_SettingsCategory>
+  <LillyBillPresets_Presets>Presets</LillyBillPresets_Presets>
+  <LillyBillPresets_SelectedPreset>Selected preset</LillyBillPresets_SelectedPreset>
+  <LillyBillPresets_Name>Name</LillyBillPresets_Name>
+  <LillyBillPresets_Enabled>Enable preset</LillyBillPresets_Enabled>
+  <LillyBillPresets_Disabled>Disabled</LillyBillPresets_Disabled>
+  <LillyBillPresets_RepeatMode>Production mode</LillyBillPresets_RepeatMode>
+  <LillyBillPresets_RepeatCount>Do X times</LillyBillPresets_RepeatCount>
+  <LillyBillPresets_TargetCount>Do until you have</LillyBillPresets_TargetCount>
+  <LillyBillPresets_Forever>Do forever</LillyBillPresets_Forever>
+  <LillyBillPresets_Amount>Amount</LillyBillPresets_Amount>
+  <LillyBillPresets_Targets>Targets</LillyBillPresets_Targets>
+  <LillyBillPresets_AllWorkbenches>Apply to all workbenches (lower priority than recipe presets)</LillyBillPresets_AllWorkbenches>
+  <LillyBillPresets_SelectWorkbenches>Select workbenches ({0})</LillyBillPresets_SelectWorkbenches>
+  <LillyBillPresets_SelectRecipes>Select recipes ({0})</LillyBillPresets_SelectRecipes>
+  <LillyBillPresets_RecipePriorityNote>Recipe-specific presets take priority regardless of workbench settings.</LillyBillPresets_RecipePriorityNote>
+  <LillyBillPresets_PresetOrderNote>When multiple presets of the same type match, the preset higher in the list wins.</LillyBillPresets_PresetOrderNote>
+  <LillyBillPresets_Save>Save settings</LillyBillPresets_Save>
+  <LillyBillPresets_RecipeSelector>Select recipes</LillyBillPresets_RecipeSelector>
+  <LillyBillPresets_WorkbenchSelector>Select workbenches</LillyBillPresets_WorkbenchSelector>
+  <LillyBillPresets_Search>Search:</LillyBillPresets_Search>
+  <LillyBillPresets_SelectAll>Select all</LillyBillPresets_SelectAll>
+  <LillyBillPresets_Clear>Clear</LillyBillPresets_Clear>
+  <LillyBillPresets_SelectedCount>Selected: {0}</LillyBillPresets_SelectedCount>
+  <LillyBillPresets_Apply>Apply</LillyBillPresets_Apply>
+  <LillyBillPresets_Cancel>Cancel</LillyBillPresets_Cancel>
+</LanguageData>

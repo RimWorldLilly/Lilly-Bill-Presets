@@ -3,18 +3,30 @@
   <name>Lilly Bill Presets</name>
   <author>Lilly</author>
   <packageId>lilly.billpresets</packageId>
-  <modVersion>1.0.2</modVersion>
+  <modVersion>1.1.3</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
+  <modIconPath>Textures/Lilly_64.png</modIconPath>
   <url>https://github.com/RimWorldLilly/Lilly-Bill-Presets</url>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+  </loadAfter>
   <description>[한국어]
-이 모드는 작업대에 새 제작 명령을 추가할 때 제작 방식과 수량의 기본값을 프리셋으로 관리할 수 있도록 하는 것을 목표로 합니다.
+작업대에 새 제작 명령을 추가할 때 반복 방식과 기본 수량을 프리셋으로 자동 설정합니다. 프리셋별로 작업대와 레시피를 선택할 수 있으며, 레시피 지정 프리셋이 우선 적용됩니다.
 
 [English]
-This mod aims to let players manage default production modes and quantities through presets when adding new Bills at workbenches.
+Automatically applies preset repeat modes and amounts to newly added production Bills. Presets can target workbenches and recipes, with recipe-specific presets taking priority.
 
-[설명서]
-한국어: https://github.com/RimWorldLilly/Lilly-Bill-Presets/blob/main/README.ko.md
-English: https://github.com/RimWorldLilly/Lilly-Bill-Presets/blob/main/README.en.md</description>
+More details: https://github.com/RimWorldLilly/Lilly-Bill-Presets/blob/main/README.ko.md
+Source code: https://github.com/RimWorldLilly/Lilly-Bill-Presets
+</description>
 </ModMetaData>
