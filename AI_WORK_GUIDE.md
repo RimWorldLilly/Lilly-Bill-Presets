@@ -16,7 +16,7 @@
 - 대상 게임: RimWorld 1.7
 - 빌드 환경: .NET SDK 10
 - 의존성: Harmony 3.0 (Steam Workshop 2009463077)
-- 현재 상태: 기능 코드 및 빌드 구성 추가. CI 빌드와 게임 내 검증 필요.
+- 현재 상태: 기능 코드 및 DLL 구현. GitHub Actions Release 빌드 성공. 게임 내 검증 필요.
 
 ## 2. 실제 프로젝트 구조
 
@@ -103,7 +103,7 @@ RimWorldLib의 RimWorld 1.7 소스에서 다음 호출 경로를 확인했다.
 
 ## 8. 알려진 검증 항목
 
-- [ ] GitHub Actions Release 빌드 성공
+- [x] GitHub Actions Release 빌드 성공
 - [ ] Mod Options에서 아이콘 및 프리셋 편집 UI 확인
 - [ ] 모든 제작대 기본 프리셋 확인
 - [ ] 선택 작업대 프리셋 확인

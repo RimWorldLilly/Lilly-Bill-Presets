@@ -54,6 +54,6 @@ RimWorld 1.7용 제작 명령(Bill) 기본값 프리셋 모드입니다.
 
 ## 개발 및 검증 상태
 
-기능 코드와 프로젝트 구성을 추가했습니다. 현재 GitHub Actions Release 빌드 및 게임 내 실제 동작 검증이 필요합니다. 빌드 성공과 게임 내 테스트 완료 여부는 커밋 및 워크플로 결과를 기준으로 별도 기록합니다.
+GitHub Actions에서 Windows/.NET SDK 10 Release 빌드가 성공했고, 생성된 모드 DLL이 저장소에 반영되었습니다. 실제 게임 로드 및 기능 테스트는 아직 수행하지 않았습니다.
 
 자세한 구현 위치와 미해결 검증 항목은 [AI_WORK_GUIDE.md](AI_WORK_GUIDE.md) 및 [plan.md](plan.md)를 참고하세요.

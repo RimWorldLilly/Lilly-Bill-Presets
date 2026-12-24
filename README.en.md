@@ -50,6 +50,6 @@ You can edit this preset or create additional overrides.
 
 ## Development and validation status
 
-The feature code and project scaffolding have been added. A GitHub Actions Release build and in-game behavior verification are still required. Build success and in-game testing are tracked separately based on actual workflow and test results.
+The Windows/.NET SDK 10 Release build succeeded in GitHub Actions, and the generated mod DLL was committed to the repository. Actual game loading and in-game behavior tests have not yet been performed.
 
 See [AI_WORK_GUIDE.md](AI_WORK_GUIDE.md) and [plan.md](plan.md) for implementation details and outstanding validation.

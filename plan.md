@@ -7,7 +7,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 계획 상태 | [~] 기능 구현 완료, 빌드 및 게임 검증 진행 |
+| 계획 상태 | [~] CI Release 빌드 성공, 게임 내 검증 대기 |
 | 최종 갱신일 | 2026-12-24 |
 | 모드 이름 | Lilly-Bill-Presets |
 | GitHub 저장소 | https://github.com/RimWorldLilly/Lilly-Bill-Presets |
@@ -15,7 +15,7 @@
 | 기본 브랜치 | main |
 | 대상 게임 | RimWorld 1.7 |
 | 빌드 환경 | .NET SDK 10 |
-| 현재 단계 | CI 빌드 및 게임 내 기능 검증 |
+| 현재 단계 | 게임 내 기능 및 UI 검증 |
 
 상태: [ ] 미착수 / [~] 진행 중 / [?] 조사·결정 필요 / [x] 구현 및 필수 검증 완료 / [!] 차단
 
@@ -200,11 +200,11 @@
 | 1 | 요구사항 및 우선순위 규칙 확정 | 없음 | 확정 요구사항 | [~] |
 | 2 | Bill 생성·추가 경로와 1.7 API 조사 | 1 | API·패치 근거 | [ ] |
 | 3 | 프리셋 데이터 및 저장 구조 설계 | 2 | 데이터 설계 | [ ] |
-| 4 | C# 프로젝트·빌드·CI 기반 구성 | 1, 2 | 빌드 가능한 모드 | [~] |
+| 4 | C# 프로젝트·빌드·CI 기반 구성 | 1, 2 | 빌드 가능한 모드 | [x] |
 | 5 | 프리셋 관리 및 대상 선택 UI 구현 | 3, 4 | Mod Options UI | [~] |
 | 6 | 새 Bill 기본값 적용 구현 | 2, 3, 4 | 핵심 기능 | [~] |
 | 7 | 호환성·예외·성능 검증 | 5, 6 | 테스트 결과 | [~] |
-| 8 | 문서·About·릴리스 정리 | 7 | 배포 준비 | [~] |
+| 8 | 문서·About·릴리스 정리 | 7 | 배포 준비 | [x] |
 
 ## 8. 테스트 계획
 
@@ -302,7 +302,7 @@ RimWorldLib의 RimWorld 1.7 소스에서 다음을 확인했다.
 - [x] 코드 및 UI 파일 작성
 - [x] 프리셋 복제 및 삭제 확인 UI 추가
 - [x] RimWorldLib 소스에서 핵심 API 이름과 호출 경로 확인
-- [ ] GitHub Actions .NET 10 Release 빌드
+- [x] GitHub Actions .NET 10 Release 빌드
 - [ ] 게임 내 모드 로드
 - [ ] 기본 프리셋 및 모든 작업대 적용
 - [ ] 개별 작업대 및 레시피 우선순위
@@ -311,3 +311,26 @@ RimWorldLib의 RimWorld 1.7 소스에서 다음을 확인했다.
 - [ ] 모드 대량 목록 UI 및 작은 해상도
 
 코드 작성 및 RimWorldLib 소스 확인은 실제 RimWorld 1.7 참조 DLL에 대한 컴파일 성공 또는 게임 실행 테스트를 의미하지 않는다.
+
+
+## 13. CI 빌드 결과 및 현재 상태 (2026-12-24)
+
+### GitHub Actions
+
+| 실행 | 커밋 | 결과 | 확인 |
+|---|---|---|---|
+| https://github.com/RimWorldLilly/Lilly-Bill-Presets/actions/runs/51508934663 | 23d4b129 | Success | 최초 Release 빌드 및 DLL 생성 |
+| https://github.com/RimWorldLilly/Lilly-Bill-Presets/actions/runs/51509196648 | c78f4ced | Success | 프리셋 복제·삭제 확인 변경 Release 빌드 및 DLL 갱신 |
+
+- [x] .NET SDK 10 설치
+- [x] RimWorldModBase 참조 DLL 체크아웃
+- [x] Release 빌드 성공
+- [x] `Assemblies/LillyBillPresets.dll` 생성 확인
+- [x] 생성된 모드 DLL 저장소 반영
+- [ ] 실제 RimWorld 1.7 실행 및 모드 로드
+- [ ] 게임 내 Mod Options UI 확인
+- [ ] 새 Bill 생성 시 프리셋 적용 및 기존 Bill 보호 확인
+
+### 현재 제한
+
+CI 컴파일은 C# 코드와 참조 DLL의 컴파일 호환성을 확인한 결과다. RimWorld 게임 프로세스에서 모드를 실제 로드하거나 UI·Harmony 동작을 확인한 것은 아니다. 게임 내 테스트가 완료되기 전에는 완전한 기능 검증으로 처리하지 않는다.
