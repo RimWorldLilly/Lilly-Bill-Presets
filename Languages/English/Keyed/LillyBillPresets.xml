@@ -18,6 +18,9 @@
   <LillyBillPresets_RecipePriorityNote>Recipe-specific presets take priority regardless of workbench settings.</LillyBillPresets_RecipePriorityNote>
   <LillyBillPresets_PresetOrderNote>When multiple presets of the same type match, the preset higher in the list wins.</LillyBillPresets_PresetOrderNote>
   <LillyBillPresets_Save>Save settings</LillyBillPresets_Save>
+  <LillyBillPresets_Duplicate>Duplicate</LillyBillPresets_Duplicate>
+  <LillyBillPresets_ConfirmDelete>Delete preset '{0}'?</LillyBillPresets_ConfirmDelete>
+  <LillyBillPresets_Delete>Delete</LillyBillPresets_Delete>
   <LillyBillPresets_RecipeSelector>Select recipes</LillyBillPresets_RecipeSelector>
   <LillyBillPresets_WorkbenchSelector>Select workbenches</LillyBillPresets_WorkbenchSelector>
   <LillyBillPresets_Search>Search:</LillyBillPresets_Search>

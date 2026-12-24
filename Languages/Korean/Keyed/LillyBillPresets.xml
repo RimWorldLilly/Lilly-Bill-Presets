@@ -18,6 +18,9 @@
   <LillyBillPresets_RecipePriorityNote>레시피가 지정된 프리셋은 작업대 설정과 관계없이 우선 적용됩니다.</LillyBillPresets_RecipePriorityNote>
   <LillyBillPresets_PresetOrderNote>같은 종류의 프리셋이 여러 개 일치하면 목록에서 위쪽 프리셋이 우선합니다.</LillyBillPresets_PresetOrderNote>
   <LillyBillPresets_Save>설정 저장</LillyBillPresets_Save>
+  <LillyBillPresets_Duplicate>복제</LillyBillPresets_Duplicate>
+  <LillyBillPresets_ConfirmDelete>프리셋 '{0}'을(를) 삭제할까요?</LillyBillPresets_ConfirmDelete>
+  <LillyBillPresets_Delete>삭제</LillyBillPresets_Delete>
   <LillyBillPresets_RecipeSelector>레시피 선택</LillyBillPresets_RecipeSelector>
   <LillyBillPresets_WorkbenchSelector>제작대 선택</LillyBillPresets_WorkbenchSelector>
   <LillyBillPresets_Search>검색 :</LillyBillPresets_Search>

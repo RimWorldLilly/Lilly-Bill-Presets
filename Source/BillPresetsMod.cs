@@ -11,6 +11,7 @@ namespace Lilly.BillPresets
         private Vector2 presetScroll;
         private int selectedPresetIndex;
         private string amountBuffer = "10";
+        private bool confirmDelete;
 
         public BillPresetsMod(ModContentPack content) : base(content)
         {
@@ -44,7 +45,7 @@ namespace Lilly.BillPresets
             Rect inner = rect.ContractedBy(8f);
             Widgets.Label(new Rect(inner.x, inner.y, inner.width, 26f), "LillyBillPresets_Presets".Translate());
 
-            Rect listRect = new Rect(inner.x, inner.y + 28f, inner.width, inner.height - 78f);
+            Rect listRect = new Rect(inner.x, inner.y + 28f, inner.width, inner.height - 116f);
             float viewHeight = SettingsData.presets.Count * 34f;
             Rect viewRect = new Rect(0f, 0f, listRect.width - 16f, viewHeight);
             Widgets.BeginScrollView(listRect, ref presetScroll, viewRect);
@@ -68,17 +69,23 @@ namespace Lilly.BillPresets
 
             Widgets.EndScrollView();
 
-            float buttonY = inner.yMax - 42f;
-            float gap = 4f;
-            float buttonWidth = (inner.width - gap * 3f) / 4f;
-            if (Widgets.ButtonText(new Rect(inner.x, buttonY, buttonWidth, 32f), "+"))
+            float rowY = inner.yMax - 76f;
+            float firstWidth = (inner.width - 4f) / 2f;
+            if (Widgets.ButtonText(new Rect(inner.x, rowY, firstWidth, 32f), "+"))
                 AddPreset();
-            if (Widgets.ButtonText(new Rect(inner.x + buttonWidth + gap, buttonY, buttonWidth, 32f), "↑"))
+            if (Widgets.ButtonText(new Rect(inner.x + firstWidth + 4f, rowY, firstWidth, 32f),
+                "LillyBillPresets_Duplicate".Translate()))
+                DuplicatePreset();
+
+            rowY += 36f;
+            float buttonGap = 4f;
+            float buttonWidth = (inner.width - buttonGap * 2f) / 3f;
+            if (Widgets.ButtonText(new Rect(inner.x, rowY, buttonWidth, 32f), "↑"))
                 MovePreset(-1);
-            if (Widgets.ButtonText(new Rect(inner.x + (buttonWidth + gap) * 2f, buttonY, buttonWidth, 32f), "↓"))
+            if (Widgets.ButtonText(new Rect(inner.x + buttonWidth + buttonGap, rowY, buttonWidth, 32f), "↓"))
                 MovePreset(1);
-            if (Widgets.ButtonText(new Rect(inner.x + (buttonWidth + gap) * 3f, buttonY, buttonWidth, 32f), "−"))
-                RemovePreset();
+            if (Widgets.ButtonText(new Rect(inner.x + (buttonWidth + buttonGap) * 2f, rowY, buttonWidth, 32f), "−"))
+                RequestRemovePreset();
         }
 
         private void DrawPresetDetails(Rect rect, BillPreset preset)
@@ -150,7 +157,20 @@ namespace Lilly.BillPresets
                 "LillyBillPresets_PresetOrderNote".Translate());
             y += 46f;
 
-            if (Widgets.ButtonText(new Rect(inner.x, inner.yMax - 36f, 150f, 32f),
+            if (confirmDelete)
+            {
+                float confirmY = inner.yMax - 72f;
+                Widgets.Label(new Rect(inner.x, confirmY, inner.width, 28f),
+                    "LillyBillPresets_ConfirmDelete".Translate(preset.name));
+                float confirmWidth = (inner.width - 8f) / 2f;
+                if (Widgets.ButtonText(new Rect(inner.x, confirmY + 30f, confirmWidth, 32f),
+                    "LillyBillPresets_Delete".Translate()))
+                    RemovePreset();
+                if (Widgets.ButtonText(new Rect(inner.x + confirmWidth + 8f, confirmY + 30f, confirmWidth, 32f),
+                    "LillyBillPresets_Cancel".Translate()))
+                    confirmDelete = false;
+            }
+            else if (Widgets.ButtonText(new Rect(inner.x, inner.yMax - 36f, 150f, 32f),
                 "LillyBillPresets_Save".Translate()))
             {
                 preset.amount = Mathf.Clamp(preset.amount, 1, 999999);
@@ -173,14 +193,33 @@ namespace Lilly.BillPresets
             amountBuffer = preset.amount.ToString();
         }
 
+        private void DuplicatePreset()
+        {
+            BillPreset copy = SettingsData.presets[selectedPresetIndex].Copy();
+            SettingsData.presets.Insert(0, copy);
+            selectedPresetIndex = 0;
+            amountBuffer = copy.amount.ToString();
+            confirmDelete = false;
+        }
+
+        private void RequestRemovePreset()
+        {
+            if (SettingsData.presets.Count > 1)
+                confirmDelete = true;
+        }
+
         private void RemovePreset()
         {
             if (SettingsData.presets.Count <= 1)
+            {
+                confirmDelete = false;
                 return;
+            }
 
             SettingsData.presets.RemoveAt(selectedPresetIndex);
             selectedPresetIndex = Mathf.Clamp(selectedPresetIndex, 0, SettingsData.presets.Count - 1);
             amountBuffer = SettingsData.presets[selectedPresetIndex].amount.ToString();
+            confirmDelete = false;
         }
 
         private void MovePreset(int direction)

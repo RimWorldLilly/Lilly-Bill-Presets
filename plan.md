@@ -300,6 +300,7 @@ RimWorldLib의 RimWorld 1.7 소스에서 다음을 확인했다.
 ### 검증 상태
 
 - [x] 코드 및 UI 파일 작성
+- [x] 프리셋 복제 및 삭제 확인 UI 추가
 - [x] RimWorldLib 소스에서 핵심 API 이름과 호출 경로 확인
 - [ ] GitHub Actions .NET 10 Release 빌드
 - [ ] 게임 내 모드 로드
