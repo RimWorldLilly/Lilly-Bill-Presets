@@ -13,6 +13,9 @@ When a new production Bill is added through the standard workbench UI, the match
 - Assign recipe-specific targets
 - Order presets to determine priority within the same matching category
 - Browse workbenches and recipes grouped by mod, search, multi-select, and select/clear each group
+- Filter entries by all, selected, or unselected without losing selection state
+- Show selected counts for each group and for the current filtered view
+- Clearly show preset activation state and workbench target scope
 - Store target selections using both mod package ID and Def name to distinguish same-named Defs from different mods
 - Convert legacy Def-name-only selections when opening the selector
 - Save and restore settings

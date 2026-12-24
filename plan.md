@@ -247,7 +247,7 @@
 
 ## 11. 현재 상태 요약
 
-**현재 단계:** 핵심 기능 구현 및 UI 개선 완료, 게임 내 검증 대기
+**현재 단계:** 핵심 기능 및 UI 개선 Release 빌드 완료, 게임 내 검증 대기
 
 **완료**
 - Bill 생성·등록 흐름 및 1.7 API 근거 조사
@@ -378,7 +378,17 @@ CI 컴파일은 C# 코드와 참조 DLL의 컴파일 호환성을 확인한 결�
 - [x] 하단에 전체 선택 개수와 현재 표시 범위의 선택 개수 표시
 - [x] 반복 방식 3개 라디오 컨트롤의 문구와 배치를 변경하지 않음
 - [x] Mod Options 창 프레임마다 EnsureValid를 반복 호출하지 않고 초기화·저장 시점에만 검증
-- [ ] GitHub Actions Release 빌드 및 DLL 반영
+- [x] GitHub Actions run 51537935105: Windows/.NET 10 Release 빌드 성공 및 DLL 반영
 - [ ] 게임 내 작은 해상도·긴 목록·필터 상태 확인
 
 검색 및 필터는 표시 대상만 변경하며 실제 선택 집합은 유지한다. 그룹별 전체 선택/해제는 현재 검색·필터로 표시된 Def에만 적용한다.
+
+
+## 17. UI 개선 CI 결과 (2026-12-24)
+
+- [x] 커밋 b725cde의 GitHub Actions Windows/.NET 10 Release 빌드 성공
+- [x] `Assemblies/LillyBillPresets.dll` 생성 및 자동 커밋 반영
+- [x] About 버전 PATCH를 main 누적 커밋 수 16에 맞춤
+- [ ] 실제 RimWorld 1.7에서 모드 로드 및 UI 조작 확인
+
+빌드 실행: https://github.com/RimWorldLilly/Lilly-Bill-Presets/actions/runs/51537935105

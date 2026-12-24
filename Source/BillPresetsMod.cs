@@ -17,7 +17,6 @@ namespace Lilly.BillPresets
         {
             Instance = this;
             SettingsData = GetSettings<BillPresetsSettings>();
-            SettingsData.EnsureValid();
             MyLog.DebugEnabledProvider = () => false;
         }
 
@@ -28,6 +27,7 @@ namespace Lilly.BillPresets
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
+            SettingsData.EnsureValid();
             selectedPresetIndex = Mathf.Clamp(selectedPresetIndex, 0, SettingsData.presets.Count - 1);
 
             float leftWidth = Mathf.Clamp(inRect.width * 0.34f, 190f, 260f);
@@ -55,10 +55,9 @@ namespace Lilly.BillPresets
                 if (i == selectedPresetIndex)
                     Widgets.DrawHighlightSelected(row);
 
-                string status = SettingsData.presets[i].active
-                    ? "LillyBillPresets_Active".Translate()
-                    : "LillyBillPresets_Disabled".Translate();
-                string label = SettingsData.presets[i].name + "  [" + status + "]";
+                string label = SettingsData.presets[i].name;
+                if (!SettingsData.presets[i].active)
+                    label += " (" + "LillyBillPresets_Disabled".Translate() + ")";
 
                 if (Widgets.ButtonText(row, label))
                 {
@@ -138,13 +137,7 @@ namespace Lilly.BillPresets
 
             Widgets.CheckboxLabeled(new Rect(inner.x, y, inner.width, 28f),
                 "LillyBillPresets_AllWorkbenches".Translate(), ref preset.allWorkbenches);
-            y += 32f;
-
-            string targetSummary = preset.allWorkbenches
-                ? "LillyBillPresets_AllWorkbenchesSummary".Translate(preset.workbenchDefNames.Count)
-                : "LillyBillPresets_SelectedWorkbenchesSummary".Translate(preset.workbenchDefNames.Count);
-            Widgets.Label(new Rect(inner.x, y, inner.width, 24f), targetSummary);
-            y += 26f;
+            y += 34f;
 
             float half = (inner.width - 8f) / 2f;
             string workbenchLabel = "LillyBillPresets_SelectWorkbenches".Translate(preset.workbenchDefNames.Count);

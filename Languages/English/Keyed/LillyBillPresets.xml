@@ -5,7 +5,6 @@
   <LillyBillPresets_SelectedPreset>Selected preset</LillyBillPresets_SelectedPreset>
   <LillyBillPresets_Name>Name</LillyBillPresets_Name>
   <LillyBillPresets_Enabled>Enable preset</LillyBillPresets_Enabled>
-  <LillyBillPresets_Active>Active</LillyBillPresets_Active>
   <LillyBillPresets_Disabled>Disabled</LillyBillPresets_Disabled>
   <LillyBillPresets_RepeatMode>Production mode</LillyBillPresets_RepeatMode>
   <LillyBillPresets_RepeatCount>Do X times</LillyBillPresets_RepeatCount>
@@ -14,8 +13,6 @@
   <LillyBillPresets_Amount>Amount</LillyBillPresets_Amount>
   <LillyBillPresets_Targets>Targets</LillyBillPresets_Targets>
   <LillyBillPresets_AllWorkbenches>Apply to all workbenches (lower priority than recipe presets)</LillyBillPresets_AllWorkbenches>
-  <LillyBillPresets_AllWorkbenchesSummary>All workbenches enabled · {0} individual workbench selections</LillyBillPresets_AllWorkbenchesSummary>
-  <LillyBillPresets_SelectedWorkbenchesSummary>Applies to {0} selected workbenches</LillyBillPresets_SelectedWorkbenchesSummary>
   <LillyBillPresets_SelectWorkbenches>Select workbenches ({0})</LillyBillPresets_SelectWorkbenches>
   <LillyBillPresets_SelectRecipes>Select recipes ({0})</LillyBillPresets_SelectRecipes>
   <LillyBillPresets_RecipePriorityNote>Recipe-specific presets take priority regardless of workbench settings.</LillyBillPresets_RecipePriorityNote>
@@ -27,12 +24,9 @@
   <LillyBillPresets_RecipeSelector>Select recipes</LillyBillPresets_RecipeSelector>
   <LillyBillPresets_WorkbenchSelector>Select workbenches</LillyBillPresets_WorkbenchSelector>
   <LillyBillPresets_Search>Search:</LillyBillPresets_Search>
-  <LillyBillPresets_FilterAll>All</LillyBillPresets_FilterAll>
-  <LillyBillPresets_FilterSelected>Selected</LillyBillPresets_FilterSelected>
-  <LillyBillPresets_FilterUnselected>Unselected</LillyBillPresets_FilterUnselected>
   <LillyBillPresets_SelectAll>Select all</LillyBillPresets_SelectAll>
   <LillyBillPresets_Clear>Clear</LillyBillPresets_Clear>
-  <LillyBillPresets_SelectedCountDetailed>Total selected: {0} · Visible selected: {1}/{2}</LillyBillPresets_SelectedCountDetailed>
+  <LillyBillPresets_SelectedCount>Selected: {0}</LillyBillPresets_SelectedCount>
   <LillyBillPresets_Apply>Apply</LillyBillPresets_Apply>
   <LillyBillPresets_Cancel>Cancel</LillyBillPresets_Cancel>
 </LanguageData>
