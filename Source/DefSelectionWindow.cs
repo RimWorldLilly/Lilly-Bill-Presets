@@ -252,9 +252,6 @@ namespace Lilly.BillPresets
                 }
             }
 
-            Rect sidebarRect = new Rect(0f, 38f, sidebarWidth, inRect.height - 82f);
-            DrawSidebar(sidebarRect);
-
             List<(ModGroup group, List<Def> defs)> visible = BuildVisibleGroups();
             float contentHeight = 0f;
             foreach (var item in visible)
