@@ -17,6 +17,9 @@ namespace Lilly.BillPresets
         {
             Instance = this;
             SettingsData = GetSettings<BillPresetsSettings>();
+            // Validate once during initialization; never normalize the full preset
+            // collection on every Mod Options GUI frame.
+            SettingsData.EnsureValid();
             MyLog.DebugEnabledProvider = () => false;
         }
 
@@ -27,7 +30,6 @@ namespace Lilly.BillPresets
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
-            SettingsData.EnsureValid();
             selectedPresetIndex = Mathf.Clamp(selectedPresetIndex, 0, SettingsData.presets.Count - 1);
 
             float leftWidth = Mathf.Clamp(inRect.width * 0.34f, 190f, 260f);
