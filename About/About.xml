@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Lilly Bill Presets</name>
+  <author>Lilly</author>
+  <packageId>lilly.billpresets</packageId>
+  <modVersion>1.0.2</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <url>https://github.com/RimWorldLilly/Lilly-Bill-Presets</url>
+  <description>[한국어]
+이 모드는 작업대에 새 제작 명령을 추가할 때 제작 방식과 수량의 기본값을 프리셋으로 관리할 수 있도록 하는 것을 목표로 합니다.
+
+[English]
+This mod aims to let players manage default production modes and quantities through presets when adding new Bills at workbenches.
+
+[설명서]
+한국어: https://github.com/RimWorldLilly/Lilly-Bill-Presets/blob/main/README.ko.md
+English: https://github.com/RimWorldLilly/Lilly-Bill-Presets/blob/main/README.en.md</description>
+</ModMetaData>
