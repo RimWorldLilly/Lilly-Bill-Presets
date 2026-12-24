@@ -343,3 +343,20 @@ CI 컴파일은 C# 코드와 참조 DLL의 컴파일 호환성을 확인한 결�
 - [x] Bill 추가마다 설정 전체를 정규화하던 처리를 제거하고 로드·편집 시점 검증으로 이동
 - [x] 수량 상한(999999), 빈 대상 키 제거 및 중복 키 정리
 - [ ] 실제 게임에서 구버전 설정 마이그레이션, 동명 Def 선택 및 Bill 적용 검증
+
+
+## 15. 안정성 개선 빌드 결과 (2026-12-24)
+
+- [x] 모드 PackageId + Def 이름 기반 작업대·레시피 식별 적용
+- [x] 구버전 Def 이름 단독 저장값의 호환 변환 처리
+- [x] Def 선택 체크박스·그룹 선택·해제 모두 안정 키 사용
+- [x] Bill 추가 및 Mod Options 프레임 갱신에서 반복적인 전체 설정 정규화 제거
+- [x] 수량 입력 및 대상 목록 데이터 정리
+- [x] GitHub Actions run 51536432625: Windows/.NET SDK 10 Release 빌드 및 DLL 반영 성공
+- [x] GitHub Actions run 51536692445: UI 설정 검증 개선 Release 빌드 및 DLL 반영 성공
+- [ ] RimWorld 1.7 실제 게임 실행·UI·Bill 동작 테스트
+
+빌드 기록:
+- https://github.com/RimWorldLilly/Lilly-Bill-Presets/actions/runs/51536432625
+- https://github.com/RimWorldLilly/Lilly-Bill-Presets/actions/runs/51536692445
+

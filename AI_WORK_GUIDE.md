@@ -16,7 +16,7 @@
 - 대상 게임: RimWorld 1.7
 - 빌드 환경: .NET SDK 10
 - 의존성: Harmony 3.0 (Steam Workshop 2009463077)
-- 현재 상태: 기능 코드 및 DLL 구현. GitHub Actions Release 빌드 성공. 게임 내 검증 필요.
+- 현재 상태: Def 식별자 충돌 방지 및 설정/UI 성능 개선 반영. GitHub Actions Release 빌드 성공. 게임 내 검증 필요.
 
 ## 2. 실제 프로젝트 구조
 
