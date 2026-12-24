@@ -5,6 +5,7 @@
   <LillyBillPresets_SelectedPreset>선택한 프리셋 설정</LillyBillPresets_SelectedPreset>
   <LillyBillPresets_Name>이름</LillyBillPresets_Name>
   <LillyBillPresets_Enabled>프리셋 활성화</LillyBillPresets_Enabled>
+  <LillyBillPresets_Active>활성</LillyBillPresets_Active>
   <LillyBillPresets_Disabled>비활성</LillyBillPresets_Disabled>
   <LillyBillPresets_RepeatMode>제작 방식</LillyBillPresets_RepeatMode>
   <LillyBillPresets_RepeatCount>횟수만큼 제작</LillyBillPresets_RepeatCount>
@@ -13,6 +14,8 @@
   <LillyBillPresets_Amount>기본 수량</LillyBillPresets_Amount>
   <LillyBillPresets_Targets>적용 대상</LillyBillPresets_Targets>
   <LillyBillPresets_AllWorkbenches>모든 제작대에 적용 (레시피 지정 프리셋보다 낮은 우선순위)</LillyBillPresets_AllWorkbenches>
+  <LillyBillPresets_AllWorkbenchesSummary>전체 제작대 적용 중 · 개별 제작대 선택 {0}개</LillyBillPresets_AllWorkbenchesSummary>
+  <LillyBillPresets_SelectedWorkbenchesSummary>선택한 제작대 {0}개에 적용</LillyBillPresets_SelectedWorkbenchesSummary>
   <LillyBillPresets_SelectWorkbenches>제작대 선택 ({0})</LillyBillPresets_SelectWorkbenches>
   <LillyBillPresets_SelectRecipes>레시피 선택 ({0})</LillyBillPresets_SelectRecipes>
   <LillyBillPresets_RecipePriorityNote>레시피가 지정된 프리셋은 작업대 설정과 관계없이 우선 적용됩니다.</LillyBillPresets_RecipePriorityNote>
@@ -24,9 +27,12 @@
   <LillyBillPresets_RecipeSelector>레시피 선택</LillyBillPresets_RecipeSelector>
   <LillyBillPresets_WorkbenchSelector>제작대 선택</LillyBillPresets_WorkbenchSelector>
   <LillyBillPresets_Search>검색 :</LillyBillPresets_Search>
+  <LillyBillPresets_FilterAll>전체</LillyBillPresets_FilterAll>
+  <LillyBillPresets_FilterSelected>선택됨</LillyBillPresets_FilterSelected>
+  <LillyBillPresets_FilterUnselected>선택 안 됨</LillyBillPresets_FilterUnselected>
   <LillyBillPresets_SelectAll>전체 선택</LillyBillPresets_SelectAll>
   <LillyBillPresets_Clear>전체 해제</LillyBillPresets_Clear>
-  <LillyBillPresets_SelectedCount>선택: {0}개</LillyBillPresets_SelectedCount>
+  <LillyBillPresets_SelectedCountDetailed>전체 선택: {0}개 · 현재 표시: {1}/{2}개 선택</LillyBillPresets_SelectedCountDetailed>
   <LillyBillPresets_Apply>적용</LillyBillPresets_Apply>
   <LillyBillPresets_Cancel>취소</LillyBillPresets_Cancel>
 </LanguageData>

@@ -24,6 +24,8 @@ namespace Lilly.BillPresets
         private readonly HashSet<string> collapsed = new HashSet<string>();
         private Vector2 scrollPosition;
         private string search = string.Empty;
+        // 0 = all, 1 = selected, 2 = unselected. Filtering never changes selection.
+        private int filterMode;
 
         public override Vector2 InitialSize => new Vector2(760f, 680f);
 
@@ -34,8 +36,6 @@ namespace Lilly.BillPresets
             this.mod = mod;
             selected = new HashSet<string>(recipes ? preset.recipeDefNames : preset.workbenchDefNames);
             groups = BuildGroups();
-            // Older versions stored only defName. Expand those entries to stable
-            // packageId + defName keys so same-named Defs from different mods no longer collide.
             DefIdentity.MigrateLegacyKeys(selected, groups.SelectMany(group => group.defs));
 
             doCloseX = true;
@@ -46,17 +46,11 @@ namespace Lilly.BillPresets
 
         private List<ModGroup> BuildGroups()
         {
-            IEnumerable<Def> defs;
-            if (recipes)
-            {
-                defs = DefDatabase<RecipeDef>.AllDefsListForReading.Cast<Def>();
-            }
-            else
-            {
-                defs = DefDatabase<ThingDef>.AllDefsListForReading
+            IEnumerable<Def> defs = recipes
+                ? DefDatabase<RecipeDef>.AllDefsListForReading.Cast<Def>()
+                : DefDatabase<ThingDef>.AllDefsListForReading
                     .Where(d => d.AllRecipes != null && d.AllRecipes.Count > 0)
                     .Cast<Def>();
-            }
 
             return defs
                 .GroupBy(d => d.modContentPack != null ? d.modContentPack.PackageId : "unknown")
@@ -84,15 +78,29 @@ namespace Lilly.BillPresets
             Widgets.Label(new Rect(0f, 38f, 58f, 28f), "LillyBillPresets_Search".Translate());
             search = Widgets.TextField(new Rect(62f, 38f, inRect.width - 70f, 28f), search ?? string.Empty);
 
+            float filterY = 70f;
+            float filterGap = 5f;
+            float filterWidth = (inRect.width - filterGap * 2f) / 3f;
+            DrawFilterButton(new Rect(0f, filterY, filterWidth, 28f), "LillyBillPresets_FilterAll".Translate(), 0);
+            DrawFilterButton(new Rect(filterWidth + filterGap, filterY, filterWidth, 28f), "LillyBillPresets_FilterSelected".Translate(), 1);
+            DrawFilterButton(new Rect((filterWidth + filterGap) * 2f, filterY, filterWidth, 28f), "LillyBillPresets_FilterUnselected".Translate(), 2);
+
             List<(ModGroup group, List<Def> defs)> visible = new List<(ModGroup, List<Def>)>();
             string query = (search ?? string.Empty).Trim();
             foreach (ModGroup group in groups)
             {
                 List<Def> filtered = group.defs.Where(d =>
-                    query.Length == 0 ||
-                    d.defName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    d.LabelCap.ToString().IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    group.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                {
+                    string key = DefIdentity.GetKey(d);
+                    bool matchesSearch = query.Length == 0 ||
+                        d.defName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        d.LabelCap.ToString().IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        group.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool matchesSelection = filterMode == 0 ||
+                        (filterMode == 1 && selected.Contains(key)) ||
+                        (filterMode == 2 && !selected.Contains(key));
+                    return matchesSearch && matchesSelection;
+                }).ToList();
 
                 if (filtered.Count > 0)
                     visible.Add((group, filtered));
@@ -102,7 +110,7 @@ namespace Lilly.BillPresets
             foreach (var item in visible)
                 contentHeight += 30f + (collapsed.Contains(item.group.key) ? 0f : item.defs.Count * 28f);
 
-            Rect outRect = new Rect(0f, 72f, inRect.width, inRect.height - 116f);
+            Rect outRect = new Rect(0f, 104f, inRect.width, inRect.height - 148f);
             Rect viewRect = new Rect(0f, 0f, outRect.width - 16f, Math.Max(outRect.height, contentHeight));
             Widgets.BeginScrollView(outRect, ref scrollPosition, viewRect);
 
@@ -111,6 +119,7 @@ namespace Lilly.BillPresets
             {
                 ModGroup group = item.group;
                 List<Def> defs = item.defs;
+                int selectedInGroup = defs.Count(def => selected.Contains(DefIdentity.GetKey(def)));
                 Rect header = new Rect(0f, y, viewRect.width, 28f);
                 Widgets.DrawMenuSection(header);
 
@@ -119,12 +128,14 @@ namespace Lilly.BillPresets
                 Rect groupButton = new Rect(header.x + 4f, header.y + 1f,
                     header.width - selectWidth - deselectWidth - 16f, 26f);
                 string arrow = collapsed.Contains(group.key) ? "▶ " : "▼ ";
-                if (Widgets.ButtonText(groupButton, arrow + group.label + " (" + defs.Count + ")"))
+                string groupLabel = arrow + group.label + " (" + selectedInGroup + "/" + defs.Count + ")";
+                if (Widgets.ButtonText(groupButton, groupLabel))
                 {
                     if (!collapsed.Add(group.key))
                         collapsed.Remove(group.key);
                 }
 
+                // Group actions operate only on the currently visible search/filter results.
                 if (Widgets.ButtonText(new Rect(header.xMax - selectWidth - deselectWidth - 4f,
                     header.y + 1f, selectWidth, 26f), "LillyBillPresets_SelectAll".Translate()))
                 {
@@ -157,8 +168,10 @@ namespace Lilly.BillPresets
 
             Widgets.EndScrollView();
 
-            Widgets.Label(new Rect(0f, inRect.height - 38f, 220f, 28f),
-                "LillyBillPresets_SelectedCount".Translate(selected.Count));
+            int visibleCount = visible.Sum(item => item.defs.Count);
+            int visibleSelectedCount = visible.Sum(item => item.defs.Count(def => selected.Contains(DefIdentity.GetKey(def))));
+            Widgets.Label(new Rect(0f, inRect.height - 38f, 300f, 28f),
+                "LillyBillPresets_SelectedCountDetailed".Translate(selected.Count, visibleSelectedCount, visibleCount));
             if (Widgets.ButtonText(new Rect(inRect.width - 220f, inRect.height - 38f, 100f, 32f),
                 "LillyBillPresets_Apply".Translate()))
             {
@@ -170,8 +183,18 @@ namespace Lilly.BillPresets
             }
             if (Widgets.ButtonText(new Rect(inRect.width - 110f, inRect.height - 38f, 100f, 32f),
                 "LillyBillPresets_Cancel".Translate()))
-            {
                 Close();
+        }
+
+        private void DrawFilterButton(Rect rect, string label, int mode)
+        {
+            if (filterMode == mode)
+                Widgets.DrawHighlightSelected(rect);
+
+            if (Widgets.ButtonText(rect, label))
+            {
+                filterMode = mode;
+                scrollPosition = Vector2.zero;
             }
         }
     }
