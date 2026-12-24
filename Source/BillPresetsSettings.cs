@@ -41,25 +41,31 @@ namespace Lilly.BillPresets
                     preset.name = "새 프리셋";
                 if (preset.repeatMode < 0 || preset.repeatMode > 2)
                     preset.repeatMode = 1;
-                preset.amount = Math.Max(1, preset.amount);
+
+                preset.amount = Math.Min(999999, Math.Max(1, preset.amount));
                 preset.workbenchDefNames ??= new List<string>();
                 preset.recipeDefNames ??= new List<string>();
+                preset.workbenchDefNames.RemoveAll(string.IsNullOrWhiteSpace);
+                preset.recipeDefNames.RemoveAll(string.IsNullOrWhiteSpace);
+                preset.workbenchDefNames = preset.workbenchDefNames.Distinct(StringComparer.Ordinal).ToList();
+                preset.recipeDefNames = preset.recipeDefNames.Distinct(StringComparer.Ordinal).ToList();
             }
         }
 
         public bool ApplyToNewBill(ThingDef workbenchDef, Bill_Production bill)
         {
-            if (bill == null || bill.recipe == null)
+            if (bill == null || bill.recipe == null || presets == null || presets.Count == 0)
                 return false;
 
-            EnsureValid();
-            string recipeName = bill.recipe.defName;
+            // Do not normalize or rebuild settings for every Bill insertion.
+            // Settings are validated when loaded and when the user edits them.
+            RecipeDef recipe = bill.recipe;
 
             // Recipe-specific rules are checked across the entire ordered preset list first.
             foreach (BillPreset preset in presets)
             {
-                if (!preset.active || preset.recipeDefNames == null ||
-                    !preset.recipeDefNames.Contains(recipeName))
+                if (preset == null || !preset.active ||
+                    !DefIdentity.Matches(preset.recipeDefNames, recipe))
                     continue;
 
                 if (ApplyValues(preset, bill))
@@ -67,20 +73,17 @@ namespace Lilly.BillPresets
             }
 
             // Only if no recipe preset could be applied, fall back to workbench rules.
-            if (workbenchDef == null)
-                return false;
-
-            bool isWorkbench = workbenchDef.AllRecipes != null && workbenchDef.AllRecipes.Count > 0;
-            if (!isWorkbench)
+            if (workbenchDef == null || workbenchDef.AllRecipes == null ||
+                workbenchDef.AllRecipes.Count == 0)
                 return false;
 
             foreach (BillPreset preset in presets)
             {
-                if (!preset.active)
+                if (preset == null || !preset.active)
                     continue;
 
                 bool matches = preset.allWorkbenches ||
-                    (preset.workbenchDefNames != null && preset.workbenchDefNames.Contains(workbenchDef.defName));
+                    DefIdentity.Matches(preset.workbenchDefNames, workbenchDef);
 
                 if (!matches)
                     continue;
@@ -94,19 +97,21 @@ namespace Lilly.BillPresets
 
         private static bool ApplyValues(BillPreset preset, Bill_Production bill)
         {
+            int amount = Math.Min(999999, Math.Max(1, preset.amount));
             switch (preset.repeatMode)
             {
                 case 0:
                     bill.repeatMode = BillRepeatModeDefOf.RepeatCount;
-                    bill.repeatCount = Math.Max(1, preset.amount);
+                    bill.repeatCount = amount;
                     return true;
 
                 case 1:
-                    if (!bill.recipe.WorkerCounter.CanCountProducts(bill))
+                    if (bill.recipe.WorkerCounter == null ||
+                        !bill.recipe.WorkerCounter.CanCountProducts(bill))
                         return false;
 
                     bill.repeatMode = BillRepeatModeDefOf.TargetCount;
-                    bill.targetCount = Math.Max(1, preset.amount);
+                    bill.targetCount = amount;
                     bill.unpauseWhenYouHave = Math.Min(bill.unpauseWhenYouHave, bill.targetCount - 1);
                     return true;
 

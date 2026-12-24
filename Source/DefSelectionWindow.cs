@@ -34,6 +34,9 @@ namespace Lilly.BillPresets
             this.mod = mod;
             selected = new HashSet<string>(recipes ? preset.recipeDefNames : preset.workbenchDefNames);
             groups = BuildGroups();
+            // Older versions stored only defName. Expand those entries to stable
+            // packageId + defName keys so same-named Defs from different mods no longer collide.
+            DefIdentity.MigrateLegacyKeys(selected, groups.SelectMany(group => group.defs));
 
             doCloseX = true;
             closeOnClickedOutside = false;
@@ -126,13 +129,13 @@ namespace Lilly.BillPresets
                     header.y + 1f, selectWidth, 26f), "LillyBillPresets_SelectAll".Translate()))
                 {
                     foreach (Def def in defs)
-                        selected.Add(def.defName);
+                        selected.Add(DefIdentity.GetKey(def));
                 }
                 if (Widgets.ButtonText(new Rect(header.xMax - deselectWidth - 2f,
                     header.y + 1f, deselectWidth, 26f), "LillyBillPresets_Clear".Translate()))
                 {
                     foreach (Def def in defs)
-                        selected.Remove(def.defName);
+                        selected.Remove(DefIdentity.GetKey(def));
                 }
 
                 y += 30f;
@@ -142,7 +145,7 @@ namespace Lilly.BillPresets
                 foreach (Def def in defs)
                 {
                     Rect row = new Rect(8f, y, viewRect.width - 12f, 26f);
-                    bool isSelected = selected.Contains(def.defName);
+                    bool isSelected = selected.Contains(DefIdentity.GetKey(def));
                     Widgets.CheckboxLabeled(row, def.LabelCap + "  [" + def.defName + "]", ref isSelected);
                     if (isSelected)
                         selected.Add(def.defName);
