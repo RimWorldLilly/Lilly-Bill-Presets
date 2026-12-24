@@ -148,9 +148,9 @@ namespace Lilly.BillPresets
                     bool isSelected = selected.Contains(DefIdentity.GetKey(def));
                     Widgets.CheckboxLabeled(row, def.LabelCap + "  [" + def.defName + "]", ref isSelected);
                     if (isSelected)
-                        selected.Add(def.defName);
+                        selected.Add(DefIdentity.GetKey(def));
                     else
-                        selected.Remove(def.defName);
+                        selected.Remove(DefIdentity.GetKey(def));
                     y += 28f;
                 }
             }
