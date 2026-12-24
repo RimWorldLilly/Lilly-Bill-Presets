@@ -12,6 +12,7 @@ namespace Lilly.BillPresets
         private int selectedPresetIndex;
         private string amountBuffer = "10";
         private bool confirmDelete;
+        private BillPreset pendingDeletePreset;
 
         public BillPresetsMod(ModContentPack content) : base(content)
         {
@@ -177,7 +178,10 @@ namespace Lilly.BillPresets
                     RemovePreset();
                 if (Widgets.ButtonText(new Rect(inner.x + confirmWidth + 8f, confirmY + 30f, confirmWidth, 32f),
                     "LillyBillPresets_Cancel".Translate()))
+                {
                     confirmDelete = false;
+                    pendingDeletePreset = null;
+                }
             }
             else if (Widgets.ButtonText(new Rect(inner.x, inner.yMax - 36f, 150f, 32f),
                 "LillyBillPresets_Save".Translate()))
@@ -209,12 +213,16 @@ namespace Lilly.BillPresets
             selectedPresetIndex = 0;
             amountBuffer = copy.amount.ToString();
             confirmDelete = false;
+            pendingDeletePreset = null;
         }
 
         private void RequestRemovePreset()
         {
             if (SettingsData.presets.Count > 1)
+            {
+                pendingDeletePreset = SettingsData.presets[selectedPresetIndex];
                 confirmDelete = true;
+            }
         }
 
         private void RemovePreset()
@@ -225,10 +233,21 @@ namespace Lilly.BillPresets
                 return;
             }
 
-            SettingsData.presets.RemoveAt(selectedPresetIndex);
-            selectedPresetIndex = Mathf.Clamp(selectedPresetIndex, 0, SettingsData.presets.Count - 1);
+            int deleteIndex = SettingsData.presets.IndexOf(pendingDeletePreset);
+            if (deleteIndex < 0)
+            {
+                confirmDelete = false;
+                pendingDeletePreset = null;
+                return;
+            }
+
+            SettingsData.presets.RemoveAt(deleteIndex);
+            selectedPresetIndex = Mathf.Clamp(
+                selectedPresetIndex > deleteIndex ? selectedPresetIndex - 1 : selectedPresetIndex,
+                0, SettingsData.presets.Count - 1);
             amountBuffer = SettingsData.presets[selectedPresetIndex].amount.ToString();
             confirmDelete = false;
+            pendingDeletePreset = null;
         }
 
         private void MovePreset(int direction)
