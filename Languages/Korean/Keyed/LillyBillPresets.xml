@@ -29,4 +29,12 @@
   <LillyBillPresets_SelectedCount>선택: {0}개</LillyBillPresets_SelectedCount>
   <LillyBillPresets_Apply>적용</LillyBillPresets_Apply>
   <LillyBillPresets_Cancel>취소</LillyBillPresets_Cancel>
+  <LillyBillPresets_FilterAll>전체</LillyBillPresets_FilterAll>
+  <LillyBillPresets_FilterSelected>선택됨</LillyBillPresets_FilterSelected>
+  <LillyBillPresets_FilterUnselected>선택 안 됨</LillyBillPresets_FilterUnselected>
+  <LillyBillPresets_NoMatchingDefs>조건에 맞는 항목이 없습니다.</LillyBillPresets_NoMatchingDefs>
+  <LillyBillPresets_VisibleSelectedCount>현재 표시 선택: {0}개</LillyBillPresets_VisibleSelectedCount>
+  <LillyBillPresets_AllWorkbenchesSummary>제작대: 전체</LillyBillPresets_AllWorkbenchesSummary>
+  <LillyBillPresets_SelectedWorkbenchesSummary>제작대: {0}개 선택</LillyBillPresets_SelectedWorkbenchesSummary>
+  <LillyBillPresets_SelectedRecipesSummary>레시피: {0}개 선택</LillyBillPresets_SelectedRecipesSummary>
 </LanguageData>

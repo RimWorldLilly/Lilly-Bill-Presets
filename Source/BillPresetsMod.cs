@@ -137,7 +137,15 @@ namespace Lilly.BillPresets
 
             Widgets.CheckboxLabeled(new Rect(inner.x, y, inner.width, 28f),
                 "LillyBillPresets_AllWorkbenches".Translate(), ref preset.allWorkbenches);
-            y += 34f;
+            y += 30f;
+
+            string workbenchSummary = preset.allWorkbenches
+                ? "LillyBillPresets_AllWorkbenchesSummary".Translate()
+                : "LillyBillPresets_SelectedWorkbenchesSummary".Translate(preset.workbenchDefNames.Count);
+            string targetSummary = workbenchSummary + "   |   " +
+                "LillyBillPresets_SelectedRecipesSummary".Translate(preset.recipeDefNames.Count);
+            Widgets.Label(new Rect(inner.x, y, inner.width, 24f), targetSummary);
+            y += 30f;
 
             float half = (inner.width - 8f) / 2f;
             string workbenchLabel = "LillyBillPresets_SelectWorkbenches".Translate(preset.workbenchDefNames.Count);

@@ -29,4 +29,12 @@
   <LillyBillPresets_SelectedCount>Selected: {0}</LillyBillPresets_SelectedCount>
   <LillyBillPresets_Apply>Apply</LillyBillPresets_Apply>
   <LillyBillPresets_Cancel>Cancel</LillyBillPresets_Cancel>
+  <LillyBillPresets_FilterAll>All</LillyBillPresets_FilterAll>
+  <LillyBillPresets_FilterSelected>Selected</LillyBillPresets_FilterSelected>
+  <LillyBillPresets_FilterUnselected>Unselected</LillyBillPresets_FilterUnselected>
+  <LillyBillPresets_NoMatchingDefs>No items match the current search and filter.</LillyBillPresets_NoMatchingDefs>
+  <LillyBillPresets_VisibleSelectedCount>Visible selected: {0}</LillyBillPresets_VisibleSelectedCount>
+  <LillyBillPresets_AllWorkbenchesSummary>Workbenches: All</LillyBillPresets_AllWorkbenchesSummary>
+  <LillyBillPresets_SelectedWorkbenchesSummary>Workbenches: {0} selected</LillyBillPresets_SelectedWorkbenchesSummary>
+  <LillyBillPresets_SelectedRecipesSummary>Recipes: {0} selected</LillyBillPresets_SelectedRecipesSummary>
 </LanguageData>

@@ -24,6 +24,8 @@ namespace Lilly.BillPresets
         private readonly HashSet<string> collapsed = new HashSet<string>();
         private Vector2 scrollPosition;
         private string search = string.Empty;
+        // 0 = all, 1 = selected, 2 = unselected
+        private int selectionFilter;
 
         public override Vector2 InitialSize => new Vector2(760f, 680f);
 
@@ -92,17 +94,40 @@ namespace Lilly.BillPresets
                     query.Length == 0 ||
                     d.defName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
                     d.LabelCap.ToString().IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    group.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                    group.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .Where(d => selectionFilter == 0 ||
+                        (selectionFilter == 1 && selected.Contains(DefIdentity.GetKey(d))) ||
+                        (selectionFilter == 2 && !selected.Contains(DefIdentity.GetKey(d))))
+                    .ToList();
 
                 if (filtered.Count > 0)
                     visible.Add((group, filtered));
             }
 
+            float filterGap = 6f;
+            float filterWidth = (inRect.width - filterGap * 2f) / 3f;
+            string[] filterLabels =
+            {
+                "LillyBillPresets_FilterAll".Translate(),
+                "LillyBillPresets_FilterSelected".Translate(),
+                "LillyBillPresets_FilterUnselected".Translate()
+            };
+            for (int i = 0; i < filterLabels.Length; i++)
+            {
+                Rect filterRect = new Rect(i * (filterWidth + filterGap), 70f, filterWidth, 28f);
+                if (selectionFilter == i)
+                    Widgets.DrawHighlightSelected(filterRect);
+                if (Widgets.ButtonText(filterRect, filterLabels[i]))
+                    selectionFilter = i;
+            }
+
             float contentHeight = 0f;
             foreach (var item in visible)
                 contentHeight += 30f + (collapsed.Contains(item.group.key) ? 0f : item.defs.Count * 28f);
+            if (visible.Count == 0)
+                contentHeight = 34f;
 
-            Rect outRect = new Rect(0f, 72f, inRect.width, inRect.height - 116f);
+            Rect outRect = new Rect(0f, 104f, inRect.width, inRect.height - 148f);
             Rect viewRect = new Rect(0f, 0f, outRect.width - 16f, Math.Max(outRect.height, contentHeight));
             Widgets.BeginScrollView(outRect, ref scrollPosition, viewRect);
 
@@ -119,7 +144,9 @@ namespace Lilly.BillPresets
                 Rect groupButton = new Rect(header.x + 4f, header.y + 1f,
                     header.width - selectWidth - deselectWidth - 16f, 26f);
                 string arrow = collapsed.Contains(group.key) ? "▶ " : "▼ ";
-                if (Widgets.ButtonText(groupButton, arrow + group.label + " (" + defs.Count + ")"))
+                int selectedInGroup = defs.Count(def => selected.Contains(DefIdentity.GetKey(def)));
+                string groupSummary = group.label + " (" + selectedInGroup + "/" + defs.Count + ")";
+                if (Widgets.ButtonText(groupButton, arrow + groupSummary))
                 {
                     if (!collapsed.Add(group.key))
                         collapsed.Remove(group.key);
@@ -155,10 +182,18 @@ namespace Lilly.BillPresets
                 }
             }
 
+            if (visible.Count == 0)
+                Widgets.Label(new Rect(8f, 4f, viewRect.width - 16f, 28f),
+                    "LillyBillPresets_NoMatchingDefs".Translate());
+
             Widgets.EndScrollView();
 
-            Widgets.Label(new Rect(0f, inRect.height - 38f, 220f, 28f),
+            int visibleSelectedCount = visible.Sum(item =>
+                item.defs.Count(def => selected.Contains(DefIdentity.GetKey(def))));
+            Widgets.Label(new Rect(0f, inRect.height - 38f, 230f, 28f),
                 "LillyBillPresets_SelectedCount".Translate(selected.Count));
+            Widgets.Label(new Rect(235f, inRect.height - 38f, 250f, 28f),
+                "LillyBillPresets_VisibleSelectedCount".Translate(visibleSelectedCount));
             if (Widgets.ButtonText(new Rect(inRect.width - 220f, inRect.height - 38f, 100f, 32f),
                 "LillyBillPresets_Apply".Translate()))
             {
