@@ -17,7 +17,6 @@ namespace Lilly.BillPresets
         {
             Instance = this;
             SettingsData = GetSettings<BillPresetsSettings>();
-            SettingsData.EnsureValid();
             MyLog.DebugEnabledProvider = () => false;
         }
 
@@ -236,6 +235,15 @@ namespace Lilly.BillPresets
 
         public void SaveSettings()
         {
+            if (selectedPresetIndex >= 0 && selectedPresetIndex < SettingsData.presets.Count)
+            {
+                BillPreset preset = SettingsData.presets[selectedPresetIndex];
+                if (int.TryParse(amountBuffer, out int parsed))
+                    preset.amount = Mathf.Clamp(parsed, 1, 999999);
+
+                amountBuffer = preset.amount.ToString();
+            }
+
             SettingsData.EnsureValid();
             WriteSettings();
         }
