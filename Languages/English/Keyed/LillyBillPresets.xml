@@ -37,4 +37,9 @@
   <LillyBillPresets_AllWorkbenchesSummary>Workbenches: All</LillyBillPresets_AllWorkbenchesSummary>
   <LillyBillPresets_SelectedWorkbenchesSummary>Workbenches: {0} selected</LillyBillPresets_SelectedWorkbenchesSummary>
   <LillyBillPresets_SelectedRecipesSummary>Recipes: {0} selected</LillyBillPresets_SelectedRecipesSummary>
+  <LillyBillPresets_AllMods>All mods</LillyBillPresets_AllMods>
+  <LillyBillPresets_Mods>Mods</LillyBillPresets_Mods>
+  <LillyBillPresets_AllCategories>All categories</LillyBillPresets_AllCategories>
+  <LillyBillPresets_Categories>Categories</LillyBillPresets_Categories>
+  <LillyBillPresets_NoCategory>Uncategorized</LillyBillPresets_NoCategory>
 </LanguageData>

@@ -12,7 +12,10 @@ When a new production Bill is added through the standard workbench UI, the match
 - Apply to all workbenches or selected workbenches
 - Assign recipe-specific targets
 - Order presets to determine priority within the same matching category
-- Browse workbenches and recipes grouped by mod, search, multi-select, and select/clear each group
+- Left-side mod navigation for workbench and recipe selectors
+- The recipe selector also has a product-category list; mod and category filters can be combined
+- Recipe categories are derived from product ThingCategoryDefs, with recipes lacking categorized products shown separately
+- Search, multi-selection, and select/clear all for the currently filtered group
 - Filter entries by all, selected, or unselected without losing selection state
 - Show selected counts for each group and for the current filtered view
 - Clearly show preset activation state and workbench target scope

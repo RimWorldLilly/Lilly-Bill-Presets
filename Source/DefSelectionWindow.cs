@@ -16,18 +16,37 @@ namespace Lilly.BillPresets
             public readonly List<Def> defs = new List<Def>();
         }
 
+        private sealed class CategoryEntry
+        {
+            public string key;
+            public string label;
+            public int depth;
+            public ThingCategoryDef category;
+            public bool isUncategorized;
+            public readonly HashSet<RecipeDef> recipes = new HashSet<RecipeDef>();
+        }
+
+        private const string NoCategoryKey = "__lilly_bill_presets_no_category__";
+
         private readonly BillPreset preset;
         private readonly bool recipes;
         private readonly BillPresetsMod mod;
         private readonly List<ModGroup> groups;
+        private readonly List<CategoryEntry> categories;
         private readonly HashSet<string> selected;
         private readonly HashSet<string> collapsed = new HashSet<string>();
-        private Vector2 scrollPosition;
+
+        private Vector2 modScrollPosition;
+        private Vector2 categoryScrollPosition;
+        private Vector2 listScrollPosition;
+        private string selectedModKey;
+        private string selectedCategoryKey;
         private string search = string.Empty;
+
         // 0 = all, 1 = selected, 2 = unselected
         private int selectionFilter;
 
-        public override Vector2 InitialSize => new Vector2(760f, 680f);
+        public override Vector2 InitialSize => new Vector2(850f, 700f);
 
         public DefSelectionWindow(BillPreset preset, bool recipes, BillPresetsMod mod)
         {
@@ -36,10 +55,12 @@ namespace Lilly.BillPresets
             this.mod = mod;
             selected = new HashSet<string>(recipes ? preset.recipeDefNames : preset.workbenchDefNames);
             groups = BuildGroups();
+            categories = recipes ? BuildCategories() : new List<CategoryEntry>();
+
             // Older versions stored only defName. Expand those entries to stable
             // packageId + defName keys so same-named Defs from different mods no longer collide.
             DefIdentity.MigrateLegacyKeys(selected, groups.SelectMany(group => group.defs));
-
+            
             doCloseX = true;
             closeOnClickedOutside = false;
             absorbInputAroundWindow = true;
@@ -76,6 +97,106 @@ namespace Lilly.BillPresets
                 .ToList();
         }
 
+        private List<CategoryEntry> BuildCategories()
+        {
+            Dictionary<string, CategoryEntry> byCategory = new Dictionary<string, CategoryEntry>();
+            HashSet<RecipeDef> uncategorizedRecipes = new HashSet<RecipeDef>();
+
+            foreach (RecipeDef recipe in DefDatabase<RecipeDef>.AllDefsListForReading)
+            {
+                HashSet<string> recipeCategoryKeys = new HashSet<string>();
+
+                if (recipe.products != null)
+                {
+                    foreach (ThingDefCountClass product in recipe.products)
+                    {
+                        if (product == null || product.thingDef == null || product.thingDef.thingCategories == null)
+                            continue;
+
+                        foreach (ThingCategoryDef directCategory in product.thingDef.thingCategories)
+                        {
+                            // Include the product category and each ancestor so selecting a
+                            // parent category also includes recipes producing child categories.
+                            for (ThingCategoryDef category = directCategory;
+                                category != null && category != ThingCategoryDefOf.Root;
+                                category = category.parent)
+                            {
+                                string key = DefIdentity.GetKey(category);
+                                if (!byCategory.TryGetValue(key, out CategoryEntry entry))
+                                {
+                                    entry = new CategoryEntry
+                                    {
+                                        key = key,
+                                        label = category.LabelCap.ToString(),
+                                        category = category
+                                    };
+                                    byCategory.Add(key, entry);
+                                }
+
+                                entry.recipes.Add(recipe);
+                                recipeCategoryKeys.Add(key);
+                            }
+                        }
+                    }
+                }
+
+                // Special-product recipes and recipes without categorized products are
+                // kept discoverable instead of being silently omitted from category browsing.
+                if (recipeCategoryKeys.Count == 0)
+                    uncategorizedRecipes.Add(recipe);
+            }
+
+            List<CategoryEntry> result = new List<CategoryEntry>();
+            HashSet<string> added = new HashSet<string>();
+
+            void AddCategory(CategoryEntry entry, int depth)
+            {
+                if (entry == null || !added.Add(entry.key))
+                    return;
+
+                entry.depth = depth;
+                result.Add(entry);
+
+                foreach (CategoryEntry child in byCategory.Values
+                    .Where(candidate => candidate.category.parent == entry.category)
+                    .OrderBy(candidate => candidate.label, StringComparer.OrdinalIgnoreCase))
+                {
+                    AddCategory(child, depth + 1);
+                }
+            }
+
+            foreach (CategoryEntry rootChild in byCategory.Values
+                .Where(entry => entry.category.parent == ThingCategoryDefOf.Root || entry.category.parent == null)
+                .OrderBy(entry => entry.label, StringComparer.OrdinalIgnoreCase))
+            {
+                AddCategory(rootChild, 0);
+            }
+
+            // Preserve modded category chains even if their parent chain is not rooted
+            // under the vanilla ThingCategoryDefOf.Root node.
+            foreach (CategoryEntry remaining in byCategory.Values
+                .Where(entry => !added.Contains(entry.key))
+                .OrderBy(entry => entry.label, StringComparer.OrdinalIgnoreCase))
+            {
+                AddCategory(remaining, 0);
+            }
+
+            if (uncategorizedRecipes.Count > 0)
+            {
+                CategoryEntry uncategorized = new CategoryEntry
+                {
+                    key = NoCategoryKey,
+                    label = "LillyBillPresets_NoCategory".Translate().ToString(),
+                    isUncategorized = true
+                };
+                foreach (RecipeDef recipe in uncategorizedRecipes)
+                    uncategorized.recipes.Add(recipe);
+                result.Add(uncategorized);
+            }
+
+            return result;
+        }
+
         public override void DoWindowContents(Rect inRect)
         {
             Text.Font = GameFont.Medium;
@@ -83,53 +204,49 @@ namespace Lilly.BillPresets
                 recipes ? "LillyBillPresets_RecipeSelector".Translate() : "LillyBillPresets_WorkbenchSelector".Translate());
             Text.Font = GameFont.Small;
 
-            Widgets.Label(new Rect(0f, 38f, 58f, 28f), "LillyBillPresets_Search".Translate());
-            search = Widgets.TextField(new Rect(62f, 38f, inRect.width - 70f, 28f), search ?? string.Empty);
+            float sidebarWidth = Mathf.Clamp(inRect.width * 0.27f, 190f, 235f);
+            float contentX = sidebarWidth + 12f;
+            float contentWidth = inRect.width - contentX;
 
-            List<(ModGroup group, List<Def> defs)> visible = new List<(ModGroup, List<Def>)>();
-            string query = (search ?? string.Empty).Trim();
-            foreach (ModGroup group in groups)
-            {
-                List<Def> filtered = group.defs.Where(d =>
-                    query.Length == 0 ||
-                    d.defName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    d.LabelCap.ToString().IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    group.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-                    .Where(d => selectionFilter == 0 ||
-                        (selectionFilter == 1 && selected.Contains(DefIdentity.GetKey(d))) ||
-                        (selectionFilter == 2 && !selected.Contains(DefIdentity.GetKey(d))))
-                    .ToList();
+            Widgets.Label(new Rect(contentX, 38f, 58f, 28f), "LillyBillPresets_Search".Translate());
+            string updatedSearch = Widgets.TextField(new Rect(contentX + 62f, 38f, contentWidth - 70f, 28f), search ?? string.Empty);
+            if (!string.Equals(updatedSearch, search, StringComparison.Ordinal))
+                listScrollPosition = Vector2.zero;
+            search = updatedSearch;
 
-                if (filtered.Count > 0)
-                    visible.Add((group, filtered));
-            }
-
-            float filterGap = 6f;
-            float filterWidth = (inRect.width - filterGap * 2f) / 3f;
             string[] filterLabels =
             {
                 "LillyBillPresets_FilterAll".Translate(),
                 "LillyBillPresets_FilterSelected".Translate(),
                 "LillyBillPresets_FilterUnselected".Translate()
             };
+            float filterGap = 6f;
+            float filterWidth = (contentWidth - filterGap * 2f) / 3f;
             for (int i = 0; i < filterLabels.Length; i++)
             {
-                Rect filterRect = new Rect(i * (filterWidth + filterGap), 70f, filterWidth, 28f);
+                Rect filterRect = new Rect(contentX + i * (filterWidth + filterGap), 70f, filterWidth, 28f);
                 if (selectionFilter == i)
                     Widgets.DrawHighlightSelected(filterRect);
-                if (Widgets.ButtonText(filterRect, filterLabels[i]))
+                if (Widgets.ButtonText(filterRect, filterLabels[i]) && selectionFilter != i)
+                {
                     selectionFilter = i;
+                    listScrollPosition = Vector2.zero;
+                }
             }
 
+            Rect sidebarRect = new Rect(0f, 38f, sidebarWidth, inRect.height - 82f);
+            DrawSidebar(sidebarRect);
+
+            List<(ModGroup group, List<Def> defs)> visible = BuildVisibleGroups();
             float contentHeight = 0f;
             foreach (var item in visible)
                 contentHeight += 30f + (collapsed.Contains(item.group.key) ? 0f : item.defs.Count * 28f);
             if (visible.Count == 0)
                 contentHeight = 34f;
 
-            Rect outRect = new Rect(0f, 104f, inRect.width, inRect.height - 148f);
+            Rect outRect = new Rect(contentX, 104f, contentWidth, inRect.height - 148f);
             Rect viewRect = new Rect(0f, 0f, outRect.width - 16f, Math.Max(outRect.height, contentHeight));
-            Widgets.BeginScrollView(outRect, ref scrollPosition, viewRect);
+            Widgets.BeginScrollView(outRect, ref listScrollPosition, viewRect);
 
             float y = 0f;
             foreach (var item in visible)
@@ -190,9 +307,9 @@ namespace Lilly.BillPresets
 
             int visibleSelectedCount = visible.Sum(item =>
                 item.defs.Count(def => selected.Contains(DefIdentity.GetKey(def))));
-            Widgets.Label(new Rect(0f, inRect.height - 38f, 230f, 28f),
+            Widgets.Label(new Rect(0f, inRect.height - 38f, 220f, 28f),
                 "LillyBillPresets_SelectedCount".Translate(selected.Count));
-            Widgets.Label(new Rect(235f, inRect.height - 38f, 250f, 28f),
+            Widgets.Label(new Rect(225f, inRect.height - 38f, 250f, 28f),
                 "LillyBillPresets_VisibleSelectedCount".Translate(visibleSelectedCount));
             if (Widgets.ButtonText(new Rect(inRect.width - 220f, inRect.height - 38f, 100f, 32f),
                 "LillyBillPresets_Apply".Translate()))
@@ -208,6 +325,150 @@ namespace Lilly.BillPresets
             {
                 Close();
             }
+        }
+
+        private void DrawSidebar(Rect rect)
+        {
+            Widgets.DrawMenuSection(rect);
+
+            float innerX = rect.x + 5f;
+            float innerWidth = rect.width - 10f;
+            Widgets.Label(new Rect(innerX, rect.y + 2f, innerWidth, 22f),
+                "LillyBillPresets_Mods".Translate());
+
+            float modeListHeight = recipes
+                ? Mathf.Clamp(rect.height * 0.36f, 140f, 190f)
+                : Math.Max(55f, rect.height - 30f);
+            if (recipes)
+                modeListHeight = Mathf.Min(modeListHeight, Math.Max(55f, rect.height - 105f));
+
+            Rect modeOutRect = new Rect(innerX, rect.y + 24f, innerWidth, modeListHeight);
+            float totalDefs = groups.Sum(group => group.defs.Count);
+            float totalSelected = groups.Sum(group =>
+                group.defs.Count(def => selected.Contains(DefIdentity.GetKey(def))));
+            float modeContentHeight = 26f * (groups.Count + 1);
+            Rect modeViewRect = new Rect(0f, 0f, modeOutRect.width - 16f,
+                Math.Max(modeOutRect.height, modeContentHeight));
+
+            Widgets.BeginScrollView(modeOutRect, ref modScrollPosition, modeViewRect);
+            float modeY = 0f;
+            DrawModeButton(new Rect(0f, modeY, modeViewRect.width, 25f), null,
+                "LillyBillPresets_AllMods".Translate(), (int)totalSelected, (int)totalDefs);
+            modeY += 26f;
+
+            foreach (ModGroup group in groups)
+            {
+                int selectedCount = group.defs.Count(def => selected.Contains(DefIdentity.GetKey(def)));
+                DrawModeButton(new Rect(0f, modeY, modeViewRect.width, 25f), group.key,
+                    group.label, selectedCount, group.defs.Count);
+                modeY += 26f;
+            }
+            Widgets.EndScrollView();
+
+            if (!recipes)
+                return;
+
+            float categoryHeaderY = modeOutRect.yMax + 4f;
+            Widgets.Label(new Rect(innerX, categoryHeaderY, innerWidth, 22f),
+                "LillyBillPresets_Categories".Translate());
+            Rect categoryOutRect = new Rect(innerX, categoryHeaderY + 22f,
+                innerWidth, rect.yMax - (categoryHeaderY + 22f) - 5f);
+
+            if (categoryOutRect.height <= 24f)
+                return;
+
+            float categoryContentHeight = 26f * (categories.Count + 1);
+            Rect categoryViewRect = new Rect(0f, 0f, categoryOutRect.width - 16f,
+                Math.Max(categoryOutRect.height, categoryContentHeight));
+            Widgets.BeginScrollView(categoryOutRect, ref categoryScrollPosition, categoryViewRect);
+
+            int allRecipeCount = DefDatabase<RecipeDef>.AllDefsListForReading.Count;
+            int allSelectedRecipes = selected.Count;
+            float categoryY = 0f;
+            DrawCategoryButton(new Rect(0f, categoryY, categoryViewRect.width, 25f),
+                null, "LillyBillPresets_AllCategories".Translate(),
+                allSelectedRecipes, allRecipeCount);
+            categoryY += 26f;
+
+            foreach (CategoryEntry entry in categories)
+            {
+                int selectedCount = entry.recipes.Count(recipe =>
+                    selected.Contains(DefIdentity.GetKey(recipe)));
+                string indent = new string(' ', Math.Min(entry.depth, 8) * 2);
+                DrawCategoryButton(new Rect(0f, categoryY, categoryViewRect.width, 25f),
+                    entry.key, indent + entry.label, selectedCount, entry.recipes.Count);
+                categoryY += 26f;
+            }
+
+            Widgets.EndScrollView();
+        }
+
+        private void DrawModeButton(Rect rect, string key, string label, int selectedCount, int totalCount)
+        {
+            bool active = selectedModKey == key;
+            if (active)
+                Widgets.DrawHighlightSelected(rect);
+
+            string text = label + " (" + selectedCount + "/" + totalCount + ")";
+            if (Widgets.ButtonText(rect, text) && selectedModKey != key)
+            {
+                selectedModKey = key;
+                listScrollPosition = Vector2.zero;
+            }
+        }
+
+        private void DrawCategoryButton(Rect rect, string key, string label, int selectedCount, int totalCount)
+        {
+            bool active = selectedCategoryKey == key;
+            if (active)
+                Widgets.DrawHighlightSelected(rect);
+
+            string text = label + " (" + selectedCount + "/" + totalCount + ")";
+            if (Widgets.ButtonText(rect, text) && selectedCategoryKey != key)
+            {
+                selectedCategoryKey = key;
+                listScrollPosition = Vector2.zero;
+            }
+        }
+
+        private List<(ModGroup group, List<Def> defs)> BuildVisibleGroups()
+        {
+            List<(ModGroup group, List<Def> defs)> visible = new List<(ModGroup, List<Def>)>();
+            string query = (search ?? string.Empty).Trim();
+
+            foreach (ModGroup group in groups)
+            {
+                if (selectedModKey != null && !string.Equals(group.key, selectedModKey, StringComparison.Ordinal))
+                    continue;
+
+                List<Def> filtered = group.defs.Where(def =>
+                    query.Length == 0 ||
+                    def.defName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    def.LabelCap.ToString().IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    group.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .Where(MatchesSelectedCategory)
+                    .Where(def => selectionFilter == 0 ||
+                        (selectionFilter == 1 && selected.Contains(DefIdentity.GetKey(def))) ||
+                        (selectionFilter == 2 && !selected.Contains(DefIdentity.GetKey(def))))
+                    .ToList();
+
+                if (filtered.Count > 0)
+                    visible.Add((group, filtered));
+            }
+
+            return visible;
+        }
+
+        private bool MatchesSelectedCategory(Def def)
+        {
+            if (!recipes || selectedCategoryKey == null)
+                return true;
+
+            CategoryEntry category = categories.FirstOrDefault(entry => entry.key == selectedCategoryKey);
+            if (category == null)
+                return true;
+
+            return category.recipes.Contains(def as RecipeDef);
         }
     }
 }

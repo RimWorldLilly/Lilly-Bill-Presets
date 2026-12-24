@@ -37,4 +37,9 @@
   <LillyBillPresets_AllWorkbenchesSummary>제작대: 전체</LillyBillPresets_AllWorkbenchesSummary>
   <LillyBillPresets_SelectedWorkbenchesSummary>제작대: {0}개 선택</LillyBillPresets_SelectedWorkbenchesSummary>
   <LillyBillPresets_SelectedRecipesSummary>레시피: {0}개 선택</LillyBillPresets_SelectedRecipesSummary>
+  <LillyBillPresets_AllMods>모든 모드</LillyBillPresets_AllMods>
+  <LillyBillPresets_Mods>모드</LillyBillPresets_Mods>
+  <LillyBillPresets_AllCategories>모든 카테고리</LillyBillPresets_AllCategories>
+  <LillyBillPresets_Categories>카테고리</LillyBillPresets_Categories>
+  <LillyBillPresets_NoCategory>분류 없음</LillyBillPresets_NoCategory>
 </LanguageData>
