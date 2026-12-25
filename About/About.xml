@@ -3,11 +3,11 @@
   <name>Lilly Bill Presets</name>
   <author>Lilly</author>
   <packageId>lilly.billpresets</packageId>
-  <modVersion>1.5.26</modVersion>
+  <modVersion>1.5.28</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <modIconPath>Textures/Lilly_64.png</modIconPath>
+  <modIconPath>Lilly_64</modIconPath>
   <url>https://github.com/RimWorldLilly/Lilly-Bill-Presets</url>
   <modDependencies>
     <li>
