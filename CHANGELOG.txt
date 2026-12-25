@@ -1,3 +1,7 @@
+v1.5.29
+- [라이선스] 자체 제작 저작물에 GNU GPL v3.0 only (GPL-3.0-only) 적용 및 정식 LICENSE 전문 추가
+- [문서/About] 한국어·영어 저작권 및 라이선스 고지와 LICENSE 전문 링크 추가
+
 v1.5.28
 - [수정] RimWorld 1.7 Mod Settings 아이콘의 modIconPath를 텍스처 리소스 키 Lilly_64로 수정
 
