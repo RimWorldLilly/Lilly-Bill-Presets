@@ -42,4 +42,5 @@
   <LillyBillPresets_AllCategories>모든 카테고리</LillyBillPresets_AllCategories>
   <LillyBillPresets_Categories>카테고리</LillyBillPresets_Categories>
   <LillyBillPresets_NoCategory>분류 없음</LillyBillPresets_NoCategory>
+  <LillyBillPresets_MaximumBillAmount>반복/목표 수량 최대값</LillyBillPresets_MaximumBillAmount>
 </LanguageData>
