@@ -11,7 +11,7 @@ namespace Lilly.BillPresets
         private Vector2 presetScroll;
         private int selectedPresetIndex;
         private string amountBuffer = "10";
-        private string maximumBillAmountBuffer = "999999";
+        private string maximumBillAmountBuffer = string.Empty;
         private bool confirmDelete;
         private BillPreset pendingDeletePreset;
 
@@ -22,6 +22,7 @@ namespace Lilly.BillPresets
             // Validate once during initialization; never normalize the full preset
             // collection on every Mod Options GUI frame.
             SettingsData.EnsureValid();
+            maximumBillAmountBuffer = SettingsData.MaximumBillAmount.ToString();
             MyLog.DebugEnabledProvider = () => false;
         }
 
