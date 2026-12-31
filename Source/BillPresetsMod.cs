@@ -11,6 +11,7 @@ namespace Lilly.BillPresets
         private Vector2 presetScroll;
         private int selectedPresetIndex;
         private string amountBuffer = "10";
+        private string maximumBillAmountBuffer = "999999";
         private bool confirmDelete;
         private BillPreset pendingDeletePreset;
 
@@ -99,6 +100,25 @@ namespace Lilly.BillPresets
             Widgets.Label(new Rect(inner.x, y, inner.width, 26f), "LillyBillPresets_SelectedPreset".Translate());
             y += 32f;
 
+            Widgets.Label(new Rect(inner.x, y, 190f, 28f),
+                "LillyBillPresets_MaximumBillAmount".Translate());
+            Rect maximumAmountRect = new Rect(inner.x + 194f, y, 110f, 28f);
+            if (string.IsNullOrEmpty(maximumBillAmountBuffer))
+                maximumBillAmountBuffer = SettingsData.MaximumBillAmount.ToString();
+            Widgets.TextFieldNumeric<int>(
+                maximumAmountRect,
+                ref SettingsData.MaximumBillAmount,
+                ref maximumBillAmountBuffer,
+                1,
+                int.MaxValue);
+            SettingsData.MaximumBillAmount = Mathf.Max(1, SettingsData.MaximumBillAmount);
+            if (preset.amount > SettingsData.MaximumBillAmount)
+            {
+                preset.amount = SettingsData.MaximumBillAmount;
+                amountBuffer = preset.amount.ToString();
+            }
+            y += 34f;
+
             Widgets.Label(new Rect(inner.x, y, 82f, 28f), "LillyBillPresets_Name".Translate());
             preset.name = Widgets.TextField(new Rect(inner.x + 86f, y, inner.width - 86f, 28f), preset.name);
             y += 36f;
@@ -130,7 +150,7 @@ namespace Lilly.BillPresets
                 {
                     amountBuffer = next;
                     if (int.TryParse(amountBuffer, out int parsed))
-                        preset.amount = Mathf.Clamp(parsed, 1, 999999);
+                        preset.amount = Mathf.Clamp(parsed, 1, SettingsData.MaximumBillAmount);
                 }
                 y += 38f;
             }
@@ -186,7 +206,7 @@ namespace Lilly.BillPresets
             else if (Widgets.ButtonText(new Rect(inner.x, inner.yMax - 36f, 150f, 32f),
                 "LillyBillPresets_Save".Translate()))
             {
-                preset.amount = Mathf.Clamp(preset.amount, 1, 999999);
+                preset.amount = Mathf.Clamp(preset.amount, 1, SettingsData.MaximumBillAmount);
                 SaveSettings();
             }
         }
@@ -268,7 +288,7 @@ namespace Lilly.BillPresets
             {
                 BillPreset preset = SettingsData.presets[selectedPresetIndex];
                 if (int.TryParse(amountBuffer, out int parsed))
-                    preset.amount = Mathf.Clamp(parsed, 1, 999999);
+                    preset.amount = Mathf.Clamp(parsed, 1, SettingsData.MaximumBillAmount);
 
                 amountBuffer = preset.amount.ToString();
             }
