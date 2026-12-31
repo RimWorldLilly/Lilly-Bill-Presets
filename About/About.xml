@@ -3,7 +3,7 @@
   <name>Lilly Bill Presets</name>
   <author>Lilly</author>
   <packageId>lilly.billpresets</packageId>
-  <modVersion>1.5.34</modVersion>
+  <modVersion>1.5.41</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -30,7 +30,7 @@
 4. 게임에서 작업대를 선택하고 표준 제작 UI로 새 Bill을 추가합니다. 일치하는 프리셋이 있으면 반복 방식과 수량이 자동으로 설정됩니다.
 
 [기본값 및 제한]
-최초 실행 시 모든 작업대에 목표 수량 10을 적용하는 '기본 제작' 프리셋이 생성됩니다. 새 Bill에만 적용되며 이미 존재하는 Bill이나 복사한 Bill은 변경하지 않습니다. 일치하는 프리셋이 없으면 바닐라 기본 동작을 유지합니다. Harmony가 필요하며 Lilly Framework는 필요하지 않습니다.
+최초 실행 시 모든 작업대에 목표 수량 10을 적용하는 '기본 제작' 프리셋이 생성됩니다. 반복/목표 수량의 전역 최대값은 모드 옵션에서 변경할 수 있으며 기본값은 999999입니다. 새 Bill에만 적용되며 이미 존재하는 Bill이나 복사한 Bill은 변경하지 않습니다. 일치하는 프리셋이 없으면 바닐라 기본 동작을 유지합니다. Harmony가 필요하며 Lilly Framework는 필요하지 않습니다.
 
 [English]
 A preset manager that automatically assigns a repeat mode and default amount when a new production Bill is added through a workbench's standard production UI. Recipe-specific presets are checked before workbench presets.
@@ -42,7 +42,7 @@ A preset manager that automatically assigns a repeat mode and default amount whe
 4. Select a workbench and add a new Bill through the normal production UI. A matching preset automatically sets its repeat mode and amount.
 
 [Defaults and limitations]
-On first use, a **Default crafting** preset is created for all workbenches with a target count of 10. Presets apply only to new Bills; existing Bills and copied Bills are not changed. If no preset matches, vanilla behavior is retained. Harmony is required; Lilly Framework is not required.
+On first use, a **Default crafting** preset is created for all workbenches with a target count of 10. The global maximum repeat/target amount can be changed in Mod Settings; its default is 999999. Presets apply only to new Bills; existing Bills and copied Bills are not changed. If no preset matches, vanilla behavior is retained. Harmony is required; Lilly Framework is not required.
 
 [More details]
 https://github.com/RimWorldLilly/Lilly-Bill-Presets/blob/main/README.ko.md
