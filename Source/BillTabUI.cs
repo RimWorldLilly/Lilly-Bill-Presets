@@ -12,9 +12,9 @@ namespace Lilly.BillPresets
 {
     internal static class BillTabBulkUI
     {
-        public const float TopBarHeight = 28f;
-        public const float TopBarGap = 8f;
-        public const float ExtraTopBarHeight = TopBarHeight + TopBarGap;
+        public const float ToolbarHeight = 28f;
+        public const float ToolbarGap = 8f;
+        public const float ExtraToolbarHeight = ToolbarHeight + ToolbarGap;
 
         private static bool _layoutAdjusted;
 
@@ -28,21 +28,13 @@ namespace Lilly.BillPresets
             try
             {
                 FieldInfo winSizeField = AccessTools.Field(typeof(ITab_Bills), "WinSize");
-                FieldInfo pasteYField = AccessTools.Field(typeof(ITab_Bills), "PasteY");
                 FieldInfo sizeField = AccessTools.Field(typeof(InspectTabBase), "size");
 
                 if (winSizeField != null)
                 {
                     Vector2 winSize = (Vector2)winSizeField.GetValue(null);
-                    winSize.y += ExtraTopBarHeight;
+                    winSize.y += ExtraToolbarHeight;
                     winSizeField.SetValue(null, winSize);
-                }
-
-                if (pasteYField != null)
-                {
-                    float pasteY = (float)pasteYField.GetValue(null);
-                    pasteY += ExtraTopBarHeight;
-                    pasteYField.SetValue(null, pasteY);
                 }
 
                 if (sizeField != null)
@@ -60,7 +52,7 @@ namespace Lilly.BillPresets
                             if (def.inspectorTabsResolved[j] is ITab_Bills billsTab)
                             {
                                 Vector2 size = (Vector2)sizeField.GetValue(billsTab);
-                                size.y += ExtraTopBarHeight;
+                                size.y += ExtraToolbarHeight;
                                 sizeField.SetValue(billsTab, size);
                             }
                         }
@@ -287,7 +279,7 @@ namespace Lilly.BillPresets
             return count;
         }
 
-        public static void DrawTopToolbar(Rect barRect, BillStack stack)
+        public static void DrawToolbar(Rect barRect, BillStack stack)
         {
             if (stack == null)
                 return;
@@ -467,23 +459,42 @@ namespace Lilly.BillPresets
     internal static class BillStack_DoListing_Patch
     {
         [HarmonyPrefix]
-        private static void Prefix(BillStack __instance, ref Rect rect)
+        private static void Prefix(ref Rect rect)
         {
             if (!BillSelectionState.InsideITabBills)
                 return;
+
+            // Reserve space below the recipe list without moving the vanilla Add Bill control.
+            rect.height = Mathf.Max(0f, rect.height - BillTabBulkUI.ExtraToolbarHeight);
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(BillStack __instance, Rect rect)
+        {
+            if (!BillSelectionState.InsideITabBills)
+                return;
+
+            // DoListing has ended its GUI group, so draw in the parent tab's coordinates.
+            Rect toolbarRect = new Rect(
+                rect.x,
+                rect.yMax + BillTabBulkUI.ToolbarGap,
+                rect.width,
+                BillTabBulkUI.ToolbarHeight);
 
             GameFont prevFont = Text.Font;
             TextAnchor prevAnchor = Text.Anchor;
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleCenter;
 
-            Rect topBarRect = new Rect(rect.x, rect.y, rect.width, BillTabBulkUI.TopBarHeight);
-            BillSelectionState.DrawTopToolbar(topBarRect, __instance);
-
-            Text.Font = prevFont;
-            Text.Anchor = prevAnchor;
-
-            rect.yMin += BillTabBulkUI.ExtraTopBarHeight;
+            try
+            {
+                BillSelectionState.DrawToolbar(toolbarRect, __instance);
+            }
+            finally
+            {
+                Text.Anchor = prevAnchor;
+                Text.Font = prevFont;
+            }
         }
     }
 
