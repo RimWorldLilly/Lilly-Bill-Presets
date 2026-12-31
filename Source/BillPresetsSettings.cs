@@ -9,11 +9,13 @@ namespace Lilly.BillPresets
     public class BillPresetsSettings : ModSettings
     {
         public List<BillPreset> presets = new List<BillPreset>();
+        public int MaximumBillAmount = 999999;
 
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Collections.Look(ref presets, "presets", LookMode.Deep);
+            Scribe_Values.Look(ref MaximumBillAmount, "maximumBillAmount", 999999);
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
                 EnsureValid();
@@ -21,6 +23,7 @@ namespace Lilly.BillPresets
 
         public void EnsureValid()
         {
+            MaximumBillAmount = Math.Max(1, MaximumBillAmount);
             presets ??= new List<BillPreset>();
             presets.RemoveAll(p => p == null);
             if (presets.Count == 0)
@@ -42,7 +45,7 @@ namespace Lilly.BillPresets
                 if (preset.repeatMode < 0 || preset.repeatMode > 2)
                     preset.repeatMode = 1;
 
-                preset.amount = Math.Min(999999, Math.Max(1, preset.amount));
+                preset.amount = Math.Min(MaximumBillAmount, Math.Max(1, preset.amount));
                 preset.workbenchDefNames ??= new List<string>();
                 preset.recipeDefNames ??= new List<string>();
                 preset.workbenchDefNames.RemoveAll(string.IsNullOrWhiteSpace);
@@ -97,7 +100,7 @@ namespace Lilly.BillPresets
 
         private static bool ApplyValues(BillPreset preset, Bill_Production bill)
         {
-            int amount = Math.Min(999999, Math.Max(1, preset.amount));
+            int amount = Math.Min(BillPresetsMod.SettingsData?.MaximumBillAmount ?? 999999, Math.Max(1, preset.amount));
             switch (preset.repeatMode)
             {
                 case 0:
