@@ -43,4 +43,19 @@
   <LillyBillPresets_Categories>카테고리</LillyBillPresets_Categories>
   <LillyBillPresets_NoCategory>분류 없음</LillyBillPresets_NoCategory>
   <LillyBillPresets_MaximumBillAmount>반복/목표 수량 최대값</LillyBillPresets_MaximumBillAmount>
+  <LillyBillPresets_ApplyAllQty>일괄 적용</LillyBillPresets_ApplyAllQty>
+  <LillyBillPresets_ApplyAllQtyTip>입력한 수량을 이 작업대의 모든 레시피에 일괄 적용합니다. (계속 제작 제외)</LillyBillPresets_ApplyAllQtyTip>
+  <LillyBillPresets_SelectApplyQty>선택 적용</LillyBillPresets_SelectApplyQty>
+  <LillyBillPresets_SelectApplyQtyActive>적용 ({0})</LillyBillPresets_SelectApplyQtyActive>
+  <LillyBillPresets_SelectApplyQtyTip>드래그/클릭으로 적용할 레시피를 선택하고 다시 눌러 입력한 수량을 적용합니다.</LillyBillPresets_SelectApplyQtyTip>
+  <LillyBillPresets_ChangeMode>방식 변경</LillyBillPresets_ChangeMode>
+  <LillyBillPresets_ChangeModeTipAll>이 작업대의 모든 레시피 작업 방식을 변경합니다.</LillyBillPresets_ChangeModeTipAll>
+  <LillyBillPresets_ChangeModeTipSelected>선택된 레시피 {0}개의 작업 방식을 변경합니다.</LillyBillPresets_ChangeModeTipSelected>
+  <LillyBillPresets_SelectModeTip>드래그/클릭으로 레시피 선택</LillyBillPresets_SelectModeTip>
+  <LillyBillPresets_SelectModeCount>선택됨: {0}개</LillyBillPresets_SelectModeCount>
+  <LillyBillPresets_SelectModeCancel>우클릭 / ESC: 취소 (Enter: 적용)</LillyBillPresets_SelectModeCancel>
+  <LillyBillPresets_AppliedQtyMsg>수량 {0} 적용 완료 ({1}개)</LillyBillPresets_AppliedQtyMsg>
+  <LillyBillPresets_AppliedModeMsg>작업 방식 '{0}' 적용 완료 ({1}개)</LillyBillPresets_AppliedModeMsg>
+  <LillyBillPresets_BatchAmountTip>일괄/선택 적용할 수량</LillyBillPresets_BatchAmountTip>
+  <LillyBillPresets_CurrentHaveCountTip>보유: {0} / 목표: {1}</LillyBillPresets_CurrentHaveCountTip>
 </LanguageData>

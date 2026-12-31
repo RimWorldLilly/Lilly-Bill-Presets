@@ -14,6 +14,7 @@ namespace Lilly.BillPresets
             {
                 Harmony harmony = new Harmony("Lilly.BillPresets");
                 harmony.PatchAll(Assembly.GetExecutingAssembly());
+                BillTabBulkUI.ApplyWindowLayoutAdjustments();
                 MyLog.Message("Harmony patches applied.");
             }
             catch (Exception exception)

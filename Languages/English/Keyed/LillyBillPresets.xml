@@ -43,4 +43,19 @@
   <LillyBillPresets_Categories>Categories</LillyBillPresets_Categories>
   <LillyBillPresets_NoCategory>Uncategorized</LillyBillPresets_NoCategory>
   <LillyBillPresets_MaximumBillAmount>Maximum repeat/target amount</LillyBillPresets_MaximumBillAmount>
+  <LillyBillPresets_ApplyAllQty>Apply All</LillyBillPresets_ApplyAllQty>
+  <LillyBillPresets_ApplyAllQtyTip>Apply the entered amount to all bills on this workbench. (Skips Do forever)</LillyBillPresets_ApplyAllQtyTip>
+  <LillyBillPresets_SelectApplyQty>Select</LillyBillPresets_SelectApplyQty>
+  <LillyBillPresets_SelectApplyQtyActive>Apply ({0})</LillyBillPresets_SelectApplyQtyActive>
+  <LillyBillPresets_SelectApplyQtyTip>Drag or click bills to select them, then click again to apply the entered amount.</LillyBillPresets_SelectApplyQtyTip>
+  <LillyBillPresets_ChangeMode>Mode</LillyBillPresets_ChangeMode>
+  <LillyBillPresets_ChangeModeTipAll>Change the repeat mode for all bills on this workbench.</LillyBillPresets_ChangeModeTipAll>
+  <LillyBillPresets_ChangeModeTipSelected>Change the repeat mode for {0} selected bill(s).</LillyBillPresets_ChangeModeTipSelected>
+  <LillyBillPresets_SelectModeTip>Drag or click to select bills</LillyBillPresets_SelectModeTip>
+  <LillyBillPresets_SelectModeCount>Selected: {0}</LillyBillPresets_SelectModeCount>
+  <LillyBillPresets_SelectModeCancel>Right-click / ESC: Cancel (Enter: Apply)</LillyBillPresets_SelectModeCancel>
+  <LillyBillPresets_AppliedQtyMsg>Applied amount {0} to {1} bill(s)</LillyBillPresets_AppliedQtyMsg>
+  <LillyBillPresets_AppliedModeMsg>Applied mode '{0}' to {1} bill(s)</LillyBillPresets_AppliedModeMsg>
+  <LillyBillPresets_BatchAmountTip>Amount to apply</LillyBillPresets_BatchAmountTip>
+  <LillyBillPresets_CurrentHaveCountTip>Have: {0} / Target: {1}</LillyBillPresets_CurrentHaveCountTip>
 </LanguageData>
