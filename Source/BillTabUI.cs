@@ -15,158 +15,89 @@ namespace Lilly.BillPresets
         public const float ToolbarHeight = 28f;
         public const float ToolbarGap = 8f;
         public const float ExtraToolbarHeight = ToolbarHeight + ToolbarGap;
-        private const float WindowBottomPadding = 10f;
 
         private sealed class TabLayoutTrace
         {
-            public bool WindowSizeLogged;
-            public bool LayoutLogged;
-            public string LastLayout;
+            public string LastListingLayout;
+            public string LastToolbarLayout;
         }
 
-        private static readonly FieldInfo InstanceSizeField =
-            AccessTools.Field(typeof(InspectTabBase), "size");
-        private static readonly FieldInfo VanillaWinSizeField =
-            AccessTools.Field(typeof(ITab_Bills), "WinSize");
-        private static readonly ConditionalWeakTable<ITab_Bills, TabLayoutTrace> LayoutTraces =
-            new ConditionalWeakTable<ITab_Bills, TabLayoutTrace>();
-
-        private static bool _missingSizeFieldLogged;
-        private static bool _missingWinSizeFieldLogged;
-        private static bool _missingCurrentTabLogged;
+        private static readonly ConditionalWeakTable<BillStack, TabLayoutTrace> LayoutTraces =
+            new ConditionalWeakTable<BillStack, TabLayoutTrace>();
 
         public static int GetMaxBillAmount()
         {
             return Math.Max(1, BillPresetsMod.SettingsData?.MaximumBillAmount ?? 999999);
         }
 
-        public static void EnsureExpandedWindow(ITab_Bills tab, string source)
+        // Reserve a real footer inside the vanilla Bills tab content rectangle.
+        // The reduced rectangle is passed to BillStack.DoListing so its scroll view
+        // cannot render underneath the batch toolbar.
+        public static void ReserveToolbarSpace(BillStack stack, ref Rect listingRect)
         {
-            if (tab == null)
-                return;
+            Rect originalRect = listingRect;
+            float reservedHeight = Mathf.Min(ExtraToolbarHeight, Mathf.Max(0f, originalRect.height));
+            listingRect.height = Mathf.Max(0f, originalRect.height - reservedHeight);
 
-            if (InstanceSizeField == null)
+            TabLayoutTrace trace = stack != null
+                ? LayoutTraces.GetValue(stack, _ => new TabLayoutTrace())
+                : null;
+            string layout =
+                "originalListing=" + FormatRect(originalRect) +
+                ", listing=" + FormatRect(listingRect) +
+                ", reservedHeight=" + reservedHeight.ToString("F1") +
+                ", requiredHeight=" + ExtraToolbarHeight.ToString("F1") +
+                ", tabType=" + (BillSelectionState.CurrentBillsTab?.GetType().FullName ?? "unknown");
+
+            if (trace == null || !string.Equals(trace.LastListingLayout, layout, StringComparison.Ordinal))
             {
-                if (!_missingSizeFieldLogged)
-                {
-                    _missingSizeFieldLogged = true;
-                    Log.Error("[Lilly-Bill-Presets] UI layout: InspectTabBase.size field was not found. The Bills tab cannot be resized.");
-                }
-                return;
-            }
+                if (reservedHeight + 0.1f < ExtraToolbarHeight)
+                    Log.Warning("[Lilly-Bill-Presets] UI layout: insufficient Bills tab height. " + layout);
+                else
+                    Log.Message("[Lilly-Bill-Presets] UI layout: reserved toolbar footer. " + layout);
 
-            if (VanillaWinSizeField == null)
-            {
-                if (!_missingWinSizeFieldLogged)
-                {
-                    _missingWinSizeFieldLogged = true;
-                    Log.Error("[Lilly-Bill-Presets] UI layout: ITab_Bills.WinSize field was not found. The Bills tab cannot be resized.");
-                }
-                return;
-            }
-
-            Vector2 vanillaSize = (Vector2)VanillaWinSizeField.GetValue(null);
-            Vector2 before = (Vector2)InstanceSizeField.GetValue(tab);
-            float requiredHeight = vanillaSize.y + ExtraToolbarHeight;
-            Vector2 after = before;
-
-            if (after.y < requiredHeight)
-            {
-                after.y = requiredHeight;
-                InstanceSizeField.SetValue(tab, after);
-            }
-
-            TabLayoutTrace trace = LayoutTraces.GetValue(tab, _ => new TabLayoutTrace());
-            if (!trace.WindowSizeLogged || after.y != before.y)
-            {
-                Log.Message(
-                    "[Lilly-Bill-Presets] UI layout: Bills tab instance resized. " +
-                    "source=" + source +
-                    ", type=" + tab.GetType().FullName +
-                    ", vanilla=" + FormatVector(vanillaSize) +
-                    ", before=" + FormatVector(before) +
-                    ", after=" + FormatVector(after) +
-                    ", requiredHeight=" + requiredHeight.ToString("F1") +
-                    ", toolbar=" + ToolbarHeight.ToString("F1") +
-                    ", gap=" + ToolbarGap.ToString("F1"));
-                trace.WindowSizeLogged = true;
+                if (trace != null)
+                    trace.LastListingLayout = layout;
             }
         }
 
-        public static Rect CreateToolbarRect(ITab_Bills tab, Rect listingRect, BillStack stack)
+        public static Rect CreateToolbarRect(Rect listingRect, BillStack stack)
         {
-            if (tab == null)
-            {
-                if (!_missingCurrentTabLogged)
-                {
-                    _missingCurrentTabLogged = true;
-                    Log.Warning("[Lilly-Bill-Presets] UI layout: batch toolbar was called without the active ITab_Bills instance; using the listing rectangle as a fallback.");
-                }
-
-                return new Rect(
-                    listingRect.x,
-                    listingRect.yMax + ToolbarGap,
-                    listingRect.width,
-                    ToolbarHeight);
-            }
-
-            EnsureExpandedWindow(tab, "FillTab");
-            Vector2 windowSize = ReadInstanceSize(tab);
-            float toolbarY = windowSize.y > 0f
-                ? windowSize.y - WindowBottomPadding - ToolbarHeight
-                : listingRect.yMax + ToolbarGap;
-
             Rect toolbarRect = new Rect(
                 listingRect.x,
-                toolbarY,
+                listingRect.yMax + ToolbarGap,
                 listingRect.width,
                 ToolbarHeight);
 
-            bool insideWindow =
-                toolbarRect.xMin >= 0f &&
-                toolbarRect.yMin >= 0f &&
-                toolbarRect.xMax <= windowSize.x + 0.1f &&
-                toolbarRect.yMax <= windowSize.y + 0.1f;
-            bool hasListGap = toolbarRect.yMin >= listingRect.yMax + ToolbarGap - 0.1f;
+            float reservedAreaBottom = listingRect.yMax + ExtraToolbarHeight;
+            bool gapOK = toolbarRect.yMin >= listingRect.yMax + ToolbarGap - 0.1f;
+            bool fitsReservedArea = toolbarRect.yMax <= reservedAreaBottom + 0.1f;
 
+            TabLayoutTrace trace = stack != null
+                ? LayoutTraces.GetValue(stack, _ => new TabLayoutTrace())
+                : null;
             string layout =
-                "window=" + FormatVector(windowSize) +
-                ", listing=" + FormatRect(listingRect) +
+                "listing=" + FormatRect(listingRect) +
                 ", toolbar=" + FormatRect(toolbarRect) +
-                ", insideWindow=" + insideWindow +
-                ", listGapOK=" + hasListGap +
-                ", billCount=" + (stack?.Bills?.Count ?? -1);
+                ", reservedAreaBottom=" + reservedAreaBottom.ToString("F1") +
+                ", gapOK=" + gapOK +
+                ", fitsReservedArea=" + fitsReservedArea +
+                ", billCount=" + (stack?.Bills?.Count ?? -1) +
+                ", tabType=" + (BillSelectionState.CurrentBillsTab?.GetType().FullName ?? "unknown");
 
-            TabLayoutTrace trace = LayoutTraces.GetValue(tab, _ => new TabLayoutTrace());
-            if (!trace.LayoutLogged || !string.Equals(trace.LastLayout, layout, StringComparison.Ordinal))
+            if (trace == null || !string.Equals(trace.LastToolbarLayout, layout, StringComparison.Ordinal))
             {
-                string message =
-                    "[Lilly-Bill-Presets] UI layout: " + layout +
-                    ", tabType=" + tab.GetType().FullName;
-
-                if (!insideWindow || !hasListGap)
+                string message = "[Lilly-Bill-Presets] UI layout: " + layout;
+                if (!gapOK || !fitsReservedArea)
                     Log.Warning(message);
                 else
                     Log.Message(message);
 
-                trace.LayoutLogged = true;
-                trace.LastLayout = layout;
+                if (trace != null)
+                    trace.LastToolbarLayout = layout;
             }
 
             return toolbarRect;
-        }
-
-        private static Vector2 ReadInstanceSize(ITab_Bills tab)
-        {
-            if (tab == null || InstanceSizeField == null)
-                return Vector2.zero;
-
-            return (Vector2)InstanceSizeField.GetValue(tab);
-        }
-
-        private static string FormatVector(Vector2 value)
-        {
-            return "(" + value.x.ToString("F1") + ", " + value.y.ToString("F1") + ")";
         }
 
         private static string FormatRect(Rect value)
@@ -175,216 +106,6 @@ namespace Lilly.BillPresets
                    ", y=" + value.y.ToString("F1") +
                    ", w=" + value.width.ToString("F1") +
                    ", h=" + value.height.ToString("F1") + ")";
-        }
-    }
-
-    internal static class BillNumericBuffers
-    {
-        private sealed class BufferState
-        {
-            public string text = "";
-            public int lastValue = int.MinValue;
-            public BillRepeatModeDef lastMode;
-        }
-
-        private static readonly ConditionalWeakTable<Bill, BufferState> Buffers =
-            new ConditionalWeakTable<Bill, BufferState>();
-
-        public static void SyncAndDrawNumeric(
-            Rect rect,
-            Bill_Production bill,
-            ref int value,
-            int maxAmount,
-            Action onChanged = null)
-        {
-            BufferState state = Buffers.GetValue(bill, _ => new BufferState());
-
-            if (state.lastMode != bill.repeatMode || state.lastValue != value)
-            {
-                state.lastMode = bill.repeatMode;
-                state.lastValue = value;
-                state.text = value.ToString();
-            }
-
-            int before = value;
-            Widgets.TextFieldNumeric(rect, ref value, ref state.text, 1f, maxAmount);
-
-            if (value < 1)
-                value = 1;
-            else if (value > maxAmount)
-                value = maxAmount;
-
-            state.lastValue = value;
-
-            if (value != before)
-            {
-                onChanged?.Invoke();
-            }
-        }
-    }
-
-    internal static class BillSelectionState
-    {
-        public static BillStack ActiveStack { get; private set; }
-        public static readonly HashSet<Bill> SelectedBills = new HashSet<Bill>();
-        public static readonly Dictionary<Bill, Rect> BillRects = new Dictionary<Bill, Rect>();
-
-        public static bool IsDragging { get; set; }
-        public static bool DragSelectValue { get; set; } = true;
-        public static int LastFillTabFrame { get; set; } = -100;
-        public static bool InsideITabBills { get; set; }
-        public static ITab_Bills CurrentBillsTab { get; set; }
-
-        public static int BatchAmount = 10;
-        public static string BatchAmountBuffer = "10";
-
-        public static bool IsActive => ActiveStack != null;
-
-        public static bool IsActiveFor(BillStack stack)
-        {
-            return stack != null && ReferenceEquals(ActiveStack, stack);
-        }
-
-        public static void EnterSelection(BillStack stack)
-        {
-            if (stack == null)
-                return;
-
-            ActiveStack = stack;
-            SelectedBills.Clear();
-            BillRects.Clear();
-            IsDragging = false;
-            SoundDefOf.Click.PlayOneShotOnCamera();
-        }
-
-        public static void ExitSelection()
-        {
-            ActiveStack = null;
-            SelectedBills.Clear();
-            BillRects.Clear();
-            IsDragging = false;
-        }
-
-        public static void PruneInvalidBills(BillStack stack)
-        {
-            if (stack == null)
-            {
-                SelectedBills.Clear();
-                return;
-            }
-
-            SelectedBills.RemoveWhere(b => b == null || b.DeletedOrDereferenced || !stack.Bills.Contains(b));
-        }
-
-        public static int ApplyAmountToAll(BillStack stack, int amount)
-        {
-            if (stack == null)
-                return 0;
-
-            return ApplyAmount(stack.Bills, amount);
-        }
-
-        public static int ApplyAmountToSelected(BillStack stack, int amount)
-        {
-            if (stack == null)
-                return 0;
-
-            PruneInvalidBills(stack);
-            int applied = ApplyAmount(SelectedBills, amount);
-            ExitSelection();
-            return applied;
-        }
-
-        private static int ApplyAmount(IEnumerable<Bill> bills, int amount)
-        {
-            int max = BillTabBulkUI.GetMaxBillAmount();
-            int clamped = Mathf.Clamp(amount, 1, max);
-            int count = 0;
-
-            foreach (Bill bill in bills)
-            {
-                if (!(bill is Bill_Production prod) || prod.DeletedOrDereferenced)
-                    continue;
-
-                if (prod.repeatMode == BillRepeatModeDefOf.TargetCount)
-                {
-                    prod.targetCount = clamped;
-                    prod.unpauseWhenYouHave = Math.Min(prod.unpauseWhenYouHave, Math.Max(0, prod.targetCount - 1));
-                    count++;
-                }
-                else if (prod.repeatMode == BillRepeatModeDefOf.RepeatCount)
-                {
-                    prod.repeatCount = clamped;
-                    count++;
-                }
-            }
-
-            if (count > 0)
-            {
-                SoundDefOf.Tick_High.PlayOneShotOnCamera();
-                Messages.Message(
-                    "LillyBillPresets_AppliedQtyMsg".Translate(clamped, count),
-                    MessageTypeDefOf.TaskCompletion,
-                    historical: false);
-            }
-            else
-            {
-                SoundDefOf.ClickReject.PlayOneShotOnCamera();
-            }
-
-            return count;
-        }
-
-        public static int ApplyRepeatMode(IEnumerable<Bill> bills, BillRepeatModeDef mode)
-        {
-            if (mode == null || bills == null)
-                return 0;
-
-            int max = BillTabBulkUI.GetMaxBillAmount();
-            int count = 0;
-
-            foreach (Bill bill in bills)
-            {
-                if (!(bill is Bill_Production prod) || prod.DeletedOrDereferenced)
-                    continue;
-
-                if (mode == BillRepeatModeDefOf.TargetCount)
-                {
-                    if (prod.recipe?.WorkerCounter == null || !prod.recipe.WorkerCounter.CanCountProducts(prod))
-                        continue;
-
-                    prod.repeatMode = BillRepeatModeDefOf.TargetCount;
-                    prod.targetCount = Mathf.Clamp(prod.targetCount, 1, max);
-                    prod.unpauseWhenYouHave = Math.Min(prod.unpauseWhenYouHave, Math.Max(0, prod.targetCount - 1));
-                    count++;
-                }
-                else if (mode == BillRepeatModeDefOf.RepeatCount)
-                {
-                    prod.repeatMode = BillRepeatModeDefOf.RepeatCount;
-                    prod.repeatCount = Mathf.Clamp(prod.repeatCount, 1, max);
-                    count++;
-                }
-                else if (mode == BillRepeatModeDefOf.Forever)
-                {
-                    prod.repeatMode = BillRepeatModeDefOf.Forever;
-                    count++;
-                }
-            }
-
-            if (count > 0)
-            {
-                SoundDefOf.Tick_High.PlayOneShotOnCamera();
-                Messages.Message(
-                    "LillyBillPresets_AppliedModeMsg".Translate(mode.LabelCap, count),
-                    MessageTypeDefOf.TaskCompletion,
-                    historical: false);
-            }
-            else
-            {
-                SoundDefOf.ClickReject.PlayOneShotOnCamera();
-            }
-
-            return count;
         }
 
         public static void DrawToolbar(Rect barRect, BillStack stack)
@@ -519,7 +240,6 @@ namespace Lilly.BillPresets
         {
             BillSelectionState.InsideITabBills = true;
             BillSelectionState.CurrentBillsTab = __instance;
-            BillTabBulkUI.EnsureExpandedWindow(__instance, "FillTab");
             BillSelectionState.LastFillTabFrame = Time.frameCount;
 
             Building_WorkTable table = SelTableGetter?.Invoke(__instance, null) as Building_WorkTable;
@@ -566,38 +286,27 @@ namespace Lilly.BillPresets
         }
     }
 
-    // ITab_Bills copies its static WinSize into the InspectTabBase instance
-    // during construction. Resize that instance after the constructor instead
-    // of only changing the Rect returned by TabRect.
-    [HarmonyPatch(typeof(ITab_Bills), MethodType.Constructor)]
-    internal static class ITab_Bills_Constructor_Patch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(ITab_Bills __instance)
-        {
-            BillTabBulkUI.EnsureExpandedWindow(__instance, "constructor");
-        }
-    }
-
     [HarmonyPatch(typeof(BillStack), nameof(BillStack.DoListing))]
     internal static class BillStack_DoListing_Patch
     {
-        // InspectTabBase_TabRect_Patch expands the outer Bills tab window.
-        // Keep the vanilla listing rectangle at its original height and draw the
-        // batch toolbar in the additional area below it.
+        [HarmonyPrefix]
+        private static void Prefix(BillStack __instance, ref Rect rect)
+        {
+            if (!BillSelectionState.InsideITabBills)
+                return;
+
+            // Shrink the actual scroll/list viewport before vanilla draws it.
+            // The postfix then draws the toolbar in the space reserved here.
+            BillTabBulkUI.ReserveToolbarSpace(__instance, ref rect);
+        }
+
         [HarmonyPostfix]
         private static void Postfix(BillStack __instance, Rect rect)
         {
             if (!BillSelectionState.InsideITabBills)
                 return;
 
-            // DoListing has ended its GUI group, so draw in the parent tab's coordinates.
-            // Anchor to the bottom of the actual expanded tab instance, not to
-            // the unchanged vanilla WinSize-based listing rectangle.
-            Rect toolbarRect = BillTabBulkUI.CreateToolbarRect(
-                BillSelectionState.CurrentBillsTab,
-                rect,
-                __instance);
+            Rect toolbarRect = BillTabBulkUI.CreateToolbarRect(rect, __instance);
 
             GameFont prevFont = Text.Font;
             TextAnchor prevAnchor = Text.Anchor;

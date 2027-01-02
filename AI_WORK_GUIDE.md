@@ -138,9 +138,9 @@ RimWorldLib의 RimWorld 1.7 소스에서 다음 호출 경로를 확인했다.
 
 ## 작업대 제작 명령 탭의 하단 툴바 레이아웃
 
-- RimWorld 1.7의 `ITab_Bills.WinSize`는 `private static readonly Vector2`이므로 정적 필드 자체를 수정하지 않는다.
-- `ITab_Bills` 생성자 Postfix에서 `InspectTabBase.size` 인스턴스 필드를 읽고, 높이를 바닐라 WinSize보다 툴바 높이와 간격만큼 크게 설정한다. FillTab Prefix에서도 크기를 재확인해 다른 코드가 초기 크기로 되돌린 경우 복구한다.
-- `BillStack.DoListing`에 전달되는 바닐라 Rect 높이는 변경하지 않는다.
-- `DoListing` Postfix의 툴바 Y좌표는 실제 `InspectTabBase.size.y`의 하단 패딩 위에 고정한다. WinSize 기반 목록 Rect와 분리해 창의 실제 클리핑 영역 안에 툴바를 배치한다.
-- 로그는 탭 인스턴스별 최초 생성/표시와 레이아웃 값 변경 때만 기록한다. `vanilla`, `instance size`, `listing Rect`, `toolbar Rect`, `insideWindow`, `listGapOK`, Bill 수를 포함한다. 창 밖 또는 목록 겹침은 Warning, 정상 배치는 Message로 기록한다.
-- 게임 내 검증 항목: 로그의 `instance` 높이가 `vanilla`보다 36px 큰지, `toolbar.yMax`가 `instance.y` 이하인지, `listGapOK=true`인지 확인한다.
+- `ITab_Bills.WinSize`와 `InspectTabBase.size`는 변경하지 않는다. 탭 외곽 크기와 내부 `FillTab` 콘텐츠의 좌표 기준이 어긋나는 것을 방지한다.
+- `BillStack.DoListing` Prefix에서 `ToolbarHeight + ToolbarGap`(현재 36px)만큼 인자로 전달되는 목록 Rect의 높이를 줄인다. 이 Rect가 실제 스크롤/목록 영역이므로, 바닐라 목록이 툴바 아래에 그려지지 않는다.
+- `BillStack.DoListing` Postfix에서는 축소된 목록 Rect의 `yMax + ToolbarGap` 위치에 툴바를 그린다. 툴바는 바닐라 `FillTab` 콘텐츠 Rect 안에 들어가는 별도 하단 영역을 사용한다.
+- 로그는 작업대별 레이아웃이 처음 나타나거나 값이 바뀔 때만 기록한다. 원본 목록 Rect, 축소된 목록 Rect, 예약 높이, 툴바 Rect, 예약 영역 내 포함 여부, Bill 수 및 활성 탭 타입을 확인할 수 있어야 한다.
+- 예약 높이가 부족하거나 툴바가 예약 영역을 벗어나면 Warning을 기록한다. 정상 배치는 Message를 기록한다.
+- 게임 내 검증: 긴 제작 명령 목록에서 마지막 항목까지 스크롤해도 툴바가 목록과 겹치지 않는지, 제작 명령이 적을 때 툴바가 탭 하단에 자연스럽게 남는지, UI 배율 변경에서도 같은 레이아웃이 유지되는지 확인한다.
