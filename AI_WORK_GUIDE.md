@@ -134,3 +134,12 @@ RimWorldLib의 RimWorld 1.7 소스에서 다음 호출 경로를 확인했다.
 - 반복 수량은 1~999999 범위로 제한한다. TargetCount 미지원 레시피는 기존과 같이 다음 후보 프리셋으로 폴백한다.
 
 - Mod Options UI의 프레임 갱신에서는 설정 전체를 정규화하지 않는다. 설정 검증은 초기 로드와 저장 시점에만 수행한다.
+
+
+## 작업대 제작 명령 탭의 하단 툴바 레이아웃
+
+- RimWorld 1.7의 `ITab_Bills.WinSize`는 `private static readonly Vector2`이므로 리플렉션으로 값을 변경하지 않는다.
+- `InspectTabBase.TabRect` getter 패치에서 `ITab_Bills`에 한해 반환 Rect의 y를 툴바 추가 높이만큼 올리고 height를 같은 값만큼 늘린다. 창의 하단 위치는 유지하면서 위쪽으로 확장해 ImmediateWindow의 실제 클리핑 영역을 넓힌다.
+- `BillStack.DoListing`에 전달되는 바닐라 Rect의 높이는 변경하지 않는다. 목록을 줄이면 추가 공간을 이중으로 예약해 레시피 목록이 불필요하게 작아진다.
+- `DoListing` Postfix에서 원래 Rect의 `yMax + ToolbarGap` 위치에 툴바를 그린다. 기본 레이아웃 기준 툴바는 확장된 창 내부에 놓이고 아래쪽 여백이 남아야 한다.
+- 게임 내 검증 항목: 창 상단이 위로 확장되는지, 바닐라 Bill 추가 버튼과 붙여넣기 버튼 위치가 유지되는지, 레시피 목록 스크롤 높이가 이전과 같은지, 일괄 툴바의 모든 입력칸·버튼이 잘리지 않는지 확인한다.

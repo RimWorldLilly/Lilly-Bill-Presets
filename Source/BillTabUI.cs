@@ -406,10 +406,10 @@ namespace Lilly.BillPresets
         }
     }
 
-    // Extends the Bills tab window downward by the toolbar height so the
-    // reserved space below the recipe list is actually inside the window.
-    // Patching the computed TabRect is reliable regardless of when the
-    // vanilla static WinSize / instance size fields were initialized.
+    // Expands the Bills tab window upward while preserving its bottom edge.
+    // ImmediateWindow uses this rectangle as the content clip, so the toolbar
+    // drawn after DoListing stays inside the added area without changing the
+    // vanilla static readonly WinSize field.
     [HarmonyPatch(typeof(InspectTabBase), "TabRect", MethodType.Getter)]
     internal static class InspectTabBase_TabRect_Patch
     {
@@ -426,16 +426,9 @@ namespace Lilly.BillPresets
     [HarmonyPatch(typeof(BillStack), nameof(BillStack.DoListing))]
     internal static class BillStack_DoListing_Patch
     {
-        [HarmonyPrefix]
-        private static void Prefix(ref Rect rect)
-        {
-            if (!BillSelectionState.InsideITabBills)
-                return;
-
-            // Reserve space below the recipe list without moving the vanilla Add Bill control.
-            rect.height = Mathf.Max(0f, rect.height - BillTabBulkUI.ExtraToolbarHeight);
-        }
-
+        // InspectTabBase_TabRect_Patch expands the outer Bills tab window.
+        // Keep the vanilla listing rectangle at its original height and draw the
+        // batch toolbar in the additional area below it.
         [HarmonyPostfix]
         private static void Postfix(BillStack __instance, Rect rect)
         {

@@ -6,6 +6,7 @@ A production Bill defaults preset mod for RimWorld 1.7.
 
 When a new production Bill is added through the standard workbench UI, the matching preset automatically supplies its repeat mode and amount.
 
+- Batch controls below the workbench bill list to apply quantities to all or selected bills and change their repeat mode
 - Create, duplicate, rename, delete, enable, and disable presets
 - Configure each preset to do a fixed number of times, until a target count, or forever
 - Set the repeat count or target count
