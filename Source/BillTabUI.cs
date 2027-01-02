@@ -107,6 +107,216 @@ namespace Lilly.BillPresets
                    ", w=" + value.width.ToString("F1") +
                    ", h=" + value.height.ToString("F1") + ")";
         }
+    }
+
+    internal static class BillNumericBuffers
+    {
+        private sealed class BufferState
+        {
+            public string text = "";
+            public int lastValue = int.MinValue;
+            public BillRepeatModeDef lastMode;
+        }
+
+        private static readonly ConditionalWeakTable<Bill, BufferState> Buffers =
+            new ConditionalWeakTable<Bill, BufferState>();
+
+        public static void SyncAndDrawNumeric(
+            Rect rect,
+            Bill_Production bill,
+            ref int value,
+            int maxAmount,
+            Action onChanged = null)
+        {
+            BufferState state = Buffers.GetValue(bill, _ => new BufferState());
+
+            if (state.lastMode != bill.repeatMode || state.lastValue != value)
+            {
+                state.lastMode = bill.repeatMode;
+                state.lastValue = value;
+                state.text = value.ToString();
+            }
+
+            int before = value;
+            Widgets.TextFieldNumeric(rect, ref value, ref state.text, 1f, maxAmount);
+
+            if (value < 1)
+                value = 1;
+            else if (value > maxAmount)
+                value = maxAmount;
+
+            state.lastValue = value;
+
+            if (value != before)
+            {
+                onChanged?.Invoke();
+            }
+        }
+    }
+
+    internal static class BillSelectionState
+    {
+        public static BillStack ActiveStack { get; private set; }
+        public static readonly HashSet<Bill> SelectedBills = new HashSet<Bill>();
+        public static readonly Dictionary<Bill, Rect> BillRects = new Dictionary<Bill, Rect>();
+
+        public static bool IsDragging { get; set; }
+        public static bool DragSelectValue { get; set; } = true;
+        public static int LastFillTabFrame { get; set; } = -100;
+        public static bool InsideITabBills { get; set; }
+        public static ITab_Bills CurrentBillsTab { get; set; }
+
+        public static int BatchAmount = 10;
+        public static string BatchAmountBuffer = "10";
+
+        public static bool IsActive => ActiveStack != null;
+
+        public static bool IsActiveFor(BillStack stack)
+        {
+            return stack != null && ReferenceEquals(ActiveStack, stack);
+        }
+
+        public static void EnterSelection(BillStack stack)
+        {
+            if (stack == null)
+                return;
+
+            ActiveStack = stack;
+            SelectedBills.Clear();
+            BillRects.Clear();
+            IsDragging = false;
+            SoundDefOf.Click.PlayOneShotOnCamera();
+        }
+
+        public static void ExitSelection()
+        {
+            ActiveStack = null;
+            SelectedBills.Clear();
+            BillRects.Clear();
+            IsDragging = false;
+        }
+
+        public static void PruneInvalidBills(BillStack stack)
+        {
+            if (stack == null)
+            {
+                SelectedBills.Clear();
+                return;
+            }
+
+            SelectedBills.RemoveWhere(b => b == null || b.DeletedOrDereferenced || !stack.Bills.Contains(b));
+        }
+
+        public static int ApplyAmountToAll(BillStack stack, int amount)
+        {
+            if (stack == null)
+                return 0;
+
+            return ApplyAmount(stack.Bills, amount);
+        }
+
+        public static int ApplyAmountToSelected(BillStack stack, int amount)
+        {
+            if (stack == null)
+                return 0;
+
+            PruneInvalidBills(stack);
+            int applied = ApplyAmount(SelectedBills, amount);
+            ExitSelection();
+            return applied;
+        }
+
+        private static int ApplyAmount(IEnumerable<Bill> bills, int amount)
+        {
+            int max = BillTabBulkUI.GetMaxBillAmount();
+            int clamped = Mathf.Clamp(amount, 1, max);
+            int count = 0;
+
+            foreach (Bill bill in bills)
+            {
+                if (!(bill is Bill_Production prod) || prod.DeletedOrDereferenced)
+                    continue;
+
+                if (prod.repeatMode == BillRepeatModeDefOf.TargetCount)
+                {
+                    prod.targetCount = clamped;
+                    prod.unpauseWhenYouHave = Math.Min(prod.unpauseWhenYouHave, Math.Max(0, prod.targetCount - 1));
+                    count++;
+                }
+                else if (prod.repeatMode == BillRepeatModeDefOf.RepeatCount)
+                {
+                    prod.repeatCount = clamped;
+                    count++;
+                }
+            }
+
+            if (count > 0)
+            {
+                SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                Messages.Message(
+                    "LillyBillPresets_AppliedQtyMsg".Translate(clamped, count),
+                    MessageTypeDefOf.TaskCompletion,
+                    historical: false);
+            }
+            else
+            {
+                SoundDefOf.ClickReject.PlayOneShotOnCamera();
+            }
+
+            return count;
+        }
+
+        public static int ApplyRepeatMode(IEnumerable<Bill> bills, BillRepeatModeDef mode)
+        {
+            if (mode == null || bills == null)
+                return 0;
+
+            int max = BillTabBulkUI.GetMaxBillAmount();
+            int count = 0;
+
+            foreach (Bill bill in bills)
+            {
+                if (!(bill is Bill_Production prod) || prod.DeletedOrDereferenced)
+                    continue;
+
+                if (mode == BillRepeatModeDefOf.TargetCount)
+                {
+                    if (prod.recipe?.WorkerCounter == null || !prod.recipe.WorkerCounter.CanCountProducts(prod))
+                        continue;
+
+                    prod.repeatMode = BillRepeatModeDefOf.TargetCount;
+                    prod.targetCount = Mathf.Clamp(prod.targetCount, 1, max);
+                    prod.unpauseWhenYouHave = Math.Min(prod.unpauseWhenYouHave, Math.Max(0, prod.targetCount - 1));
+                    count++;
+                }
+                else if (mode == BillRepeatModeDefOf.RepeatCount)
+                {
+                    prod.repeatMode = BillRepeatModeDefOf.RepeatCount;
+                    prod.repeatCount = Mathf.Clamp(prod.repeatCount, 1, max);
+                    count++;
+                }
+                else if (mode == BillRepeatModeDefOf.Forever)
+                {
+                    prod.repeatMode = BillRepeatModeDefOf.Forever;
+                    count++;
+                }
+            }
+
+            if (count > 0)
+            {
+                SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                Messages.Message(
+                    "LillyBillPresets_AppliedModeMsg".Translate(mode.LabelCap, count),
+                    MessageTypeDefOf.TaskCompletion,
+                    historical: false);
+            }
+            else
+            {
+                SoundDefOf.ClickReject.PlayOneShotOnCamera();
+            }
+
+            return count;
+        }
 
         public static void DrawToolbar(Rect barRect, BillStack stack)
         {
