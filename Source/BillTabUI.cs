@@ -16,55 +16,6 @@ namespace Lilly.BillPresets
         public const float ToolbarGap = 8f;
         public const float ExtraToolbarHeight = ToolbarHeight + ToolbarGap;
 
-        private static bool _layoutAdjusted;
-
-        public static void ApplyWindowLayoutAdjustments()
-        {
-            if (_layoutAdjusted)
-                return;
-
-            _layoutAdjusted = true;
-
-            try
-            {
-                FieldInfo winSizeField = AccessTools.Field(typeof(ITab_Bills), "WinSize");
-                FieldInfo sizeField = AccessTools.Field(typeof(InspectTabBase), "size");
-
-                if (winSizeField != null)
-                {
-                    Vector2 winSize = (Vector2)winSizeField.GetValue(null);
-                    winSize.y += ExtraToolbarHeight;
-                    winSizeField.SetValue(null, winSize);
-                }
-
-                if (sizeField != null)
-                {
-                    // Update any already-instantiated ITab_Bills attached to ThingDefs.
-                    List<ThingDef> defs = DefDatabase<ThingDef>.AllDefsListForReading;
-                    for (int i = 0; i < defs.Count; i++)
-                    {
-                        ThingDef def = defs[i];
-                        if (def.inspectorTabsResolved == null)
-                            continue;
-
-                        for (int j = 0; j < def.inspectorTabsResolved.Count; j++)
-                        {
-                            if (def.inspectorTabsResolved[j] is ITab_Bills billsTab)
-                            {
-                                Vector2 size = (Vector2)sizeField.GetValue(billsTab);
-                                size.y += ExtraToolbarHeight;
-                                sizeField.SetValue(billsTab, size);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MyLog.Error("Failed to adjust ITab_Bills layout: " + ex);
-            }
-        }
-
         public static int GetMaxBillAmount()
         {
             return Math.Max(1, BillPresetsMod.SettingsData?.MaximumBillAmount ?? 999999);
@@ -455,6 +406,23 @@ namespace Lilly.BillPresets
         }
     }
 
+    // Extends the Bills tab window downward by the toolbar height so the
+    // reserved space below the recipe list is actually inside the window.
+    // Patching the computed TabRect is reliable regardless of when the
+    // vanilla static WinSize / instance size fields were initialized.
+    [HarmonyPatch(typeof(InspectTabBase), "TabRect", MethodType.Getter)]
+    internal static class InspectTabBase_TabRect_Patch
+    {
+        private static void Postfix(InspectTabBase __instance, ref Rect __result)
+        {
+            if (!(__instance is ITab_Bills))
+                return;
+
+            __result.y -= BillTabBulkUI.ExtraToolbarHeight;
+            __result.height += BillTabBulkUI.ExtraToolbarHeight;
+        }
+    }
+
     [HarmonyPatch(typeof(BillStack), nameof(BillStack.DoListing))]
     internal static class BillStack_DoListing_Patch
     {
@@ -668,8 +636,26 @@ namespace Lilly.BillPresets
             float inputW = Mathf.Clamp(availableW, 48f, 92f);
             Rect inputRect = new Rect(Mathf.Max(minX, minusLeft - inputW), rowY, inputW, 24f);
 
+            // Vanilla RepeatInfoText for TargetCount is "current/target". The
+            // numeric input now shows the editable target value, so keep only
+            // the current count in the original label position (28, 32).
+            Rect labelRect = new Rect(28f, rowY, 100f, 30f);
+
             if (__instance.repeatMode == BillRepeatModeDefOf.TargetCount)
             {
+                int haveCount = __instance.recipe?.WorkerCounter?.CountProducts(__instance) ?? 0;
+
+                GameFont prevFont = Text.Font;
+                TextAnchor prevAnchor = Text.Anchor;
+                Color prevColor = GUI.color;
+                Text.Font = GameFont.Small;
+                Text.Anchor = TextAnchor.MiddleLeft;
+                GUI.color = new Color(1f, 1f, 1f, 0.65f);
+                Widgets.Label(labelRect, haveCount.ToString());
+                GUI.color = prevColor;
+                Text.Anchor = prevAnchor;
+                Text.Font = prevFont;
+
                 BillNumericBuffers.SyncAndDrawNumeric(
                     inputRect,
                     __instance,
@@ -682,7 +668,6 @@ namespace Lilly.BillPresets
                             Math.Max(0, __instance.targetCount - 1));
                     });
 
-                int haveCount = __instance.recipe?.WorkerCounter?.CountProducts(__instance) ?? 0;
                 TooltipHandler.TipRegion(
                     inputRect,
                     "LillyBillPresets_CurrentHaveCountTip".Translate(haveCount, __instance.targetCount));
