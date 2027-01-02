@@ -138,8 +138,9 @@ RimWorldLib의 RimWorld 1.7 소스에서 다음 호출 경로를 확인했다.
 
 ## 작업대 제작 명령 탭의 하단 툴바 레이아웃
 
-- RimWorld 1.7의 `ITab_Bills.WinSize`는 `private static readonly Vector2`이므로 리플렉션으로 값을 변경하지 않는다.
-- `InspectTabBase.TabRect` getter 패치에서 `ITab_Bills`에 한해 반환 Rect의 y를 툴바 추가 높이만큼 올리고 height를 같은 값만큼 늘린다. 창의 하단 위치는 유지하면서 위쪽으로 확장해 ImmediateWindow의 실제 클리핑 영역을 넓힌다.
-- `BillStack.DoListing`에 전달되는 바닐라 Rect의 높이는 변경하지 않는다. 목록을 줄이면 추가 공간을 이중으로 예약해 레시피 목록이 불필요하게 작아진다.
-- `DoListing` Postfix에서 원래 Rect의 `yMax + ToolbarGap` 위치에 툴바를 그린다. 기본 레이아웃 기준 툴바는 확장된 창 내부에 놓이고 아래쪽 여백이 남아야 한다.
-- 게임 내 검증 항목: 창 상단이 위로 확장되는지, 바닐라 Bill 추가 버튼과 붙여넣기 버튼 위치가 유지되는지, 레시피 목록 스크롤 높이가 이전과 같은지, 일괄 툴바의 모든 입력칸·버튼이 잘리지 않는지 확인한다.
+- RimWorld 1.7의 `ITab_Bills.WinSize`는 `private static readonly Vector2`이므로 정적 필드 자체를 수정하지 않는다.
+- `ITab_Bills` 생성자 Postfix에서 `InspectTabBase.size` 인스턴스 필드를 읽고, 높이를 바닐라 WinSize보다 툴바 높이와 간격만큼 크게 설정한다. FillTab Prefix에서도 크기를 재확인해 다른 코드가 초기 크기로 되돌린 경우 복구한다.
+- `BillStack.DoListing`에 전달되는 바닐라 Rect 높이는 변경하지 않는다.
+- `DoListing` Postfix의 툴바 Y좌표는 실제 `InspectTabBase.size.y`의 하단 패딩 위에 고정한다. WinSize 기반 목록 Rect와 분리해 창의 실제 클리핑 영역 안에 툴바를 배치한다.
+- 로그는 탭 인스턴스별 최초 생성/표시와 레이아웃 값 변경 때만 기록한다. `vanilla`, `instance size`, `listing Rect`, `toolbar Rect`, `insideWindow`, `listGapOK`, Bill 수를 포함한다. 창 밖 또는 목록 겹침은 Warning, 정상 배치는 Message로 기록한다.
+- 게임 내 검증 항목: 로그의 `instance` 높이가 `vanilla`보다 36px 큰지, `toolbar.yMax`가 `instance.y` 이하인지, `listGapOK=true`인지 확인한다.

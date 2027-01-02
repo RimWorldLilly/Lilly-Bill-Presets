@@ -14,12 +14,167 @@ namespace Lilly.BillPresets
     {
         public const float ToolbarHeight = 28f;
         public const float ToolbarGap = 8f;
-        // Height reserved inside the expanded Bills tab for the batch toolbar.
         public const float ExtraToolbarHeight = ToolbarHeight + ToolbarGap;
+        private const float WindowBottomPadding = 10f;
+
+        private sealed class TabLayoutTrace
+        {
+            public bool WindowSizeLogged;
+            public bool LayoutLogged;
+            public string LastLayout;
+        }
+
+        private static readonly FieldInfo InstanceSizeField =
+            AccessTools.Field(typeof(InspectTabBase), "size");
+        private static readonly FieldInfo VanillaWinSizeField =
+            AccessTools.Field(typeof(ITab_Bills), "WinSize");
+        private static readonly ConditionalWeakTable<ITab_Bills, TabLayoutTrace> LayoutTraces =
+            new ConditionalWeakTable<ITab_Bills, TabLayoutTrace>();
+
+        private static bool _missingSizeFieldLogged;
+        private static bool _missingWinSizeFieldLogged;
+        private static bool _missingCurrentTabLogged;
 
         public static int GetMaxBillAmount()
         {
             return Math.Max(1, BillPresetsMod.SettingsData?.MaximumBillAmount ?? 999999);
+        }
+
+        public static void EnsureExpandedWindow(ITab_Bills tab, string source)
+        {
+            if (tab == null)
+                return;
+
+            if (InstanceSizeField == null)
+            {
+                if (!_missingSizeFieldLogged)
+                {
+                    _missingSizeFieldLogged = true;
+                    Log.Error("[Lilly-Bill-Presets] UI layout: InspectTabBase.size field was not found. The Bills tab cannot be resized.");
+                }
+                return;
+            }
+
+            if (VanillaWinSizeField == null)
+            {
+                if (!_missingWinSizeFieldLogged)
+                {
+                    _missingWinSizeFieldLogged = true;
+                    Log.Error("[Lilly-Bill-Presets] UI layout: ITab_Bills.WinSize field was not found. The Bills tab cannot be resized.");
+                }
+                return;
+            }
+
+            Vector2 vanillaSize = (Vector2)VanillaWinSizeField.GetValue(null);
+            Vector2 before = (Vector2)InstanceSizeField.GetValue(tab);
+            float requiredHeight = vanillaSize.y + ExtraToolbarHeight;
+            Vector2 after = before;
+
+            if (after.y < requiredHeight)
+            {
+                after.y = requiredHeight;
+                InstanceSizeField.SetValue(tab, after);
+            }
+
+            TabLayoutTrace trace = LayoutTraces.GetValue(tab, _ => new TabLayoutTrace());
+            if (!trace.WindowSizeLogged || after.y != before.y)
+            {
+                Log.Message(
+                    "[Lilly-Bill-Presets] UI layout: Bills tab instance resized. " +
+                    "source=" + source +
+                    ", type=" + tab.GetType().FullName +
+                    ", vanilla=" + FormatVector(vanillaSize) +
+                    ", before=" + FormatVector(before) +
+                    ", after=" + FormatVector(after) +
+                    ", requiredHeight=" + requiredHeight.ToString("F1") +
+                    ", toolbar=" + ToolbarHeight.ToString("F1") +
+                    ", gap=" + ToolbarGap.ToString("F1"));
+                trace.WindowSizeLogged = true;
+            }
+        }
+
+        public static Rect CreateToolbarRect(ITab_Bills tab, Rect listingRect, BillStack stack)
+        {
+            if (tab == null)
+            {
+                if (!_missingCurrentTabLogged)
+                {
+                    _missingCurrentTabLogged = true;
+                    Log.Warning("[Lilly-Bill-Presets] UI layout: batch toolbar was called without the active ITab_Bills instance; using the listing rectangle as a fallback.");
+                }
+
+                return new Rect(
+                    listingRect.x,
+                    listingRect.yMax + ToolbarGap,
+                    listingRect.width,
+                    ToolbarHeight);
+            }
+
+            EnsureExpandedWindow(tab, "FillTab");
+            Vector2 windowSize = ReadInstanceSize(tab);
+            float toolbarY = windowSize.y > 0f
+                ? windowSize.y - WindowBottomPadding - ToolbarHeight
+                : listingRect.yMax + ToolbarGap;
+
+            Rect toolbarRect = new Rect(
+                listingRect.x,
+                toolbarY,
+                listingRect.width,
+                ToolbarHeight);
+
+            bool insideWindow =
+                toolbarRect.xMin >= 0f &&
+                toolbarRect.yMin >= 0f &&
+                toolbarRect.xMax <= windowSize.x + 0.1f &&
+                toolbarRect.yMax <= windowSize.y + 0.1f;
+            bool hasListGap = toolbarRect.yMin >= listingRect.yMax + ToolbarGap - 0.1f;
+
+            string layout =
+                "window=" + FormatVector(windowSize) +
+                ", listing=" + FormatRect(listingRect) +
+                ", toolbar=" + FormatRect(toolbarRect) +
+                ", insideWindow=" + insideWindow +
+                ", listGapOK=" + hasListGap +
+                ", billCount=" + (stack?.Bills?.Count ?? -1);
+
+            TabLayoutTrace trace = LayoutTraces.GetValue(tab, _ => new TabLayoutTrace());
+            if (!trace.LayoutLogged || !string.Equals(trace.LastLayout, layout, StringComparison.Ordinal))
+            {
+                string message =
+                    "[Lilly-Bill-Presets] UI layout: " + layout +
+                    ", tabType=" + tab.GetType().FullName;
+
+                if (!insideWindow || !hasListGap)
+                    Log.Warning(message);
+                else
+                    Log.Message(message);
+
+                trace.LayoutLogged = true;
+                trace.LastLayout = layout;
+            }
+
+            return toolbarRect;
+        }
+
+        private static Vector2 ReadInstanceSize(ITab_Bills tab)
+        {
+            if (tab == null || InstanceSizeField == null)
+                return Vector2.zero;
+
+            return (Vector2)InstanceSizeField.GetValue(tab);
+        }
+
+        private static string FormatVector(Vector2 value)
+        {
+            return "(" + value.x.ToString("F1") + ", " + value.y.ToString("F1") + ")";
+        }
+
+        private static string FormatRect(Rect value)
+        {
+            return "(x=" + value.x.ToString("F1") +
+                   ", y=" + value.y.ToString("F1") +
+                   ", w=" + value.width.ToString("F1") +
+                   ", h=" + value.height.ToString("F1") + ")";
         }
     }
 
@@ -78,6 +233,7 @@ namespace Lilly.BillPresets
         public static bool DragSelectValue { get; set; } = true;
         public static int LastFillTabFrame { get; set; } = -100;
         public static bool InsideITabBills { get; set; }
+        public static ITab_Bills CurrentBillsTab { get; set; }
 
         public static int BatchAmount = 10;
         public static string BatchAmountBuffer = "10";
@@ -362,6 +518,8 @@ namespace Lilly.BillPresets
         private static void Prefix(ITab_Bills __instance)
         {
             BillSelectionState.InsideITabBills = true;
+            BillSelectionState.CurrentBillsTab = __instance;
+            BillTabBulkUI.EnsureExpandedWindow(__instance, "FillTab");
             BillSelectionState.LastFillTabFrame = Time.frameCount;
 
             Building_WorkTable table = SelTableGetter?.Invoke(__instance, null) as Building_WorkTable;
@@ -404,23 +562,20 @@ namespace Lilly.BillPresets
         private static void Finalizer()
         {
             BillSelectionState.InsideITabBills = false;
+            BillSelectionState.CurrentBillsTab = null;
         }
     }
 
-    // Expands the Bills tab window upward while preserving its bottom edge.
-    // ImmediateWindow uses this rectangle as the content clip, so the toolbar
-    // drawn after DoListing stays inside the added area without changing the
-    // vanilla static readonly WinSize field.
-    [HarmonyPatch(typeof(InspectTabBase), "TabRect", MethodType.Getter)]
-    internal static class InspectTabBase_TabRect_Patch
+    // ITab_Bills copies its static WinSize into the InspectTabBase instance
+    // during construction. Resize that instance after the constructor instead
+    // of only changing the Rect returned by TabRect.
+    [HarmonyPatch(typeof(ITab_Bills), MethodType.Constructor)]
+    internal static class ITab_Bills_Constructor_Patch
     {
-        private static void Postfix(InspectTabBase __instance, ref Rect __result)
+        [HarmonyPostfix]
+        private static void Postfix(ITab_Bills __instance)
         {
-            if (!(__instance is ITab_Bills))
-                return;
-
-            __result.y -= BillTabBulkUI.ExtraToolbarHeight;
-            __result.height += BillTabBulkUI.ExtraToolbarHeight;
+            BillTabBulkUI.EnsureExpandedWindow(__instance, "constructor");
         }
     }
 
@@ -437,11 +592,12 @@ namespace Lilly.BillPresets
                 return;
 
             // DoListing has ended its GUI group, so draw in the parent tab's coordinates.
-            Rect toolbarRect = new Rect(
-                rect.x,
-                rect.yMax + BillTabBulkUI.ToolbarGap,
-                rect.width,
-                BillTabBulkUI.ToolbarHeight);
+            // Anchor to the bottom of the actual expanded tab instance, not to
+            // the unchanged vanilla WinSize-based listing rectangle.
+            Rect toolbarRect = BillTabBulkUI.CreateToolbarRect(
+                BillSelectionState.CurrentBillsTab,
+                rect,
+                __instance);
 
             GameFont prevFont = Text.Font;
             TextAnchor prevAnchor = Text.Anchor;
