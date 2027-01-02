@@ -56,6 +56,9 @@ jobs:
             Write-Host "All committed DLLs were built at or after the latest C# source commit. Skipping compilation."
             Add-Content -Path $env:GITHUB_OUTPUT -Value "should_build=false" -Encoding utf8
           }
+          # A non-zero git merge-base result (1) is expected when a rebuild is needed.
+          # Do not leak that native command exit code as the step exit code.
+          exit 0
       - name: Check out RimWorldModBase reference DLLs
         if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         uses: actions/checkout@v6

@@ -14,6 +14,7 @@ namespace Lilly.BillPresets
     {
         public const float ToolbarHeight = 28f;
         public const float ToolbarGap = 8f;
+        // Height reserved inside the expanded Bills tab for the batch toolbar.
         public const float ExtraToolbarHeight = ToolbarHeight + ToolbarGap;
 
         public static int GetMaxBillAmount()
